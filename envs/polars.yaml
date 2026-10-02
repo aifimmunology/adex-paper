@@ -1,0 +1,30 @@
+name: polars
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - _python_abi3_support=1.0=hd8ed1ab_3
+  - bzip2=1.0.8=h4e30115_10
+  - ca-certificates=2026.7.22=hbd8a1cb_0
+  - cpython=3.14.6=py314hd8ed1ab_102
+  - icu=78.3=py310h579977c_2
+  - libcxx=22.1.8=h55c6f16_0
+  - libexpat=2.8.1=hf6b4638_1
+  - libffi=3.7.0=hcf2aa1b_0
+  - liblzma=5.8.3=h8088a28_1
+  - libmpdec=4.0.0=h84a0fba_1
+  - libsqlite=3.53.4=h1ae2325_0
+  - libzlib=1.3.2=h8088a28_3
+  - ncurses=6.6=he64c551_1
+  - openssl=3.6.3=hd24854e_1
+  - pip=26.2.1=pyh145f28c_0
+  - polars=1.43.2=pyh8da0edf_0
+  - polars-runtime-32=1.43.2=py310hcbcba24_0
+  - python=3.14.6=hf4d206d_102_cp314
+  - python-gil=3.14.6=h4df99d1_102
+  - python_abi=3.14=8_cp314
+  - readline=8.3=h46df422_0
+  - tk=8.6.13=hd3d0363_3
+  - tzdata=2026c=h151e31d_0
+  - zstd=1.5.7=hf451053_7
+prefix: /Users/garth.kong/miniconda3/envs/polars

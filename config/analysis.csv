@@ -1,0 +1,15 @@
+Study,Design,Contrast,Group1,Group2
+airway,~dex + celltype,dex,treated,control
+airway,~dex + celltype,celltype,N61311,N052611
+airway,~dex + celltype,celltype,N61311,N080611
+airway,~dex + celltype,celltype,N61311,N061011
+airway,~dex + celltype,celltype,N052611,N080611
+airway,~dex + celltype,celltype,N052611,N061011
+airway,~dex + celltype,celltype,N080611,N061011
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,LPS,Null
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,SEB,Null
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,PolyIC,Null
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,LPS,SEB
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,LPS,PolyIC
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,SEB,PolyIC
+sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,sample.visitName,Flu.Year.1.Day.7,Flu.Year.1.Day.0

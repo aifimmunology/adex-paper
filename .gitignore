@@ -1,0 +1,22 @@
+# miscellaneous
+archive
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# R
+.RData
+.Rhistory
+
+# python
+.python-version
+
+# snakemake
+.snakemake
+
+# project
+data/
+results/
+logs/
+*.gz

@@ -1,0 +1,17 @@
+[project]
+name = "adex-examples"
+version = "0.1.0"
+description = "Example differential analysis followed by ADEX visualization."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "polars>=1.44.1",
+    "snakemake>=9.26.1",
+]
+
+[dependency-groups]
+dev = [
+    "pandas>=3.0.5",
+    "pydeseq2>=0.5.4",
+]
+
