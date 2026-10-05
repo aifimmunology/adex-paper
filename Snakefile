@@ -130,7 +130,7 @@ rule collect_differential_files:
     script:
         "src/visualization/collect_differential_file.py"
 
-rule git_clone_app_for_individual_method_and_study:
+rule git_clone_adex_per_study_and_method:
     """
     Manually configure the config/template.json for each of these outputs
     """
@@ -139,7 +139,7 @@ rule git_clone_app_for_individual_method_and_study:
     shell:
         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
-rule airway_aggregate_results_by_method:
+rule combine_results_by_study_for_all_methods:
     """
     Read all DE results. Harmonize column names. Add 'method' as a covariates.
     Concatenate results. Write to output csv.gz file.
@@ -186,7 +186,7 @@ rule airway_aggregate_results_by_method:
 
         df.write_csv(output[0], compression="gzip")
 
-rule airway_aggregate_git_clone:
+rule git_clone_adex_combined_visualizations:
     output:
         directory("results/combined-visualizations/{study}")
     shell:
