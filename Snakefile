@@ -132,7 +132,8 @@ rule collect_differential_files:
 
 rule git_clone_adex_per_study_and_method:
     """
-    Manually configure the config/template.json for each of these outputs
+    Manually configure the config/template.json for each of these outputs,
+    then preprocess and run the app.
     """
     output:
         directory("results/{method}/{study}/sc-deg-explorer")

@@ -7,6 +7,10 @@ from pydeseq2.ds import DeseqStats
 md = pd.read_csv(snakemake.input[0], index_col=0)
 df = pd.read_csv(snakemake.input[1], index_col=0).transpose()
 
+# filter counts matrix to relevant samples
+md = md[md[snakemake.wildcards.contrast].isin([snakemake.wildcards.group1, snakemake.wildcards.group2])]
+df = df.loc[md.index, ]
+
 # basic data filtering
 genes_to_keep = df.columns[df.sum(axis=0) >= 10]
 df = df[genes_to_keep]

@@ -4,8 +4,16 @@ library(limma)
 metadata = read.csv(snakemake@input[[1]], row.names = 1)
 counts = read.csv(snakemake@input[[2]], row.names = 1)
 
-# align metadata rows to count columns
-metadata = metadata[colnames(counts), , drop = FALSE]
+# filter metadata and counts to the relevant samples
+metadata = metadata[
+    metadata[[snakemake@wildcards$contrast]] %in% c(
+        snakemake@wildcards$group1,
+        snakemake@wildcards$group2
+    ),
+    ,
+    drop = FALSE
+]
+counts = counts[, rownames(metadata), drop = FALSE]
 
 d0 = DGEList(counts)
 
