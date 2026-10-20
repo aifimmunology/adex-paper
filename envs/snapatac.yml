@@ -1,0 +1,9 @@
+name: snapatac2
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - pandas
+  - bioconda::snapatac2=2.10.0
+prefix: /opt/conda/envs/snapatac2

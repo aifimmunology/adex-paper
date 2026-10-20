@@ -152,6 +152,8 @@ rule combine_results_by_study_for_all_methods:
     conda:
         "envs/pydeseq2.yml"
     run:
+        import polars as pl
+        
         dfs = [pl.read_csv(i).with_columns(
             File=pl.lit(i)
         ).with_columns(
