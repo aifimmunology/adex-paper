@@ -54,11 +54,11 @@ rule get_sound_life_wb_rna_seq_2:
 
 rule get_rvd_scatac:
     output:
-        "data/rvd_scatac/dmso_24/fragments.tsv.gz",
-        "data/rvd_scatac/lenalidomide_24/fragments.tsv.gz",
-        "data/rvd_scatac/bortezomib_24/fragments.tsv.gz",
-        "data/rvd_scatac/dexamethasone_24/fragments.tsv.gz",
-        "data/rvd_scatac/raw_metadata.csv.gz"
+        "data/rvd_scatac/raw/dmso_24_fragments.tsv.gz",
+        "data/rvd_scatac/raw/lenalidomide_24_fragments.tsv.gz",
+        "data/rvd_scatac/raw/bortezomib_24_fragments.tsv.gz",
+        "data/rvd_scatac/raw/dexamethasone_24_fragments.tsv.gz",
+        "data/rvd_scatac/raw/raw_metadata.csv.gz"
     shell:
         """
         wget -O - https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7536nnn/GSM7536005/suppl/GSM7536005%5FEXP%2D00454%2DP1%5FPC02184%2D044%5Ffragments%2Etsv%2Egz > {output[0]}
@@ -69,82 +69,52 @@ rule get_rvd_scatac:
         """
 
 TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
+CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
 rule combine_rvd_scatac:
     input:
-        meta = "data/rvd_scatac/raw_metadata.csv.gz",
-        frag = expand("data/rvd_scatac/{treatment}/fragments.tsv.gz", treatment=TREATMENTS)
+        meta = "data/rvd_scatac/raw/raw_metadata.csv.gz",
+        frag = expand("data/rvd_scatac/raw/{treatment}_fragments.tsv.gz", treatment=TREATMENTS)
     output:
-        out_metadata = "data/rvd_scatac/all_metadata.csv",
-        out_fragments = "data/rvd_scatac/all_fragments.tsv"
-    conda:
-        "../../envs/polars.yaml"
-    log:
-        "logs/scatac/combine_rvd_scatac.log"
-    run:
-        import polars as pl
-        import h5py
-
-        meta = pl.read_csv(input.meta)
-        
-        frag_list = []
-        frag_bc = []
-        for i in range(len(input.frag)):
-            frag = pl.scan_csv(
-                input.frag[i], 
-                separator = '\t', 
-                infer_schema_length = 100000,
-                has_header = False,
-                new_columns = ['chr','start','end','barcodes','count']
-            )
-
-            bc = frag.select('barcodes').unique().collect()['barcodes'].to_list()
-            frag_bc = frag_bc + bc
-            
-            query = (
-                frag.filter(
-                    pl.col('barcodes').is_in(meta['barcodes'].to_list())
-                )
-            )
-            
-            frag_list.append(query)
-
-        all_meta = meta.filter(meta['barcodes'].is_in(frag_bc))
-        all_meta.write_csv(output["out_metadata"])
-        
-        all_frag = pl.concat(frag_list)
-        all_frag.sink_csv(
-            output["out_fragments"],
-            separator = "\t",
-            include_header = False
-        )
-
-rule build_snapatac_file:
-    input: 
-        metadata = "data/rvd_scatac/all_metadata.csv",
-        fragments = "data/rvd_scatac/all_fragments.tsv"
-    output:
-        "data/rvd_scatac/rvd_scatac_snap.h5ad"
+        out_metadata  = expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
+        out_fragments = expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
+        out_index     = expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES)
+    params:
+        celltypes = CELLTYPES
     conda:
         "../../envs/snapatac.yml"
-    log:
-        "logs/scatac/build_snapatac_file.log"
-    run:
-        import pandas as pd
-        import snapatac2 as snap
-        
-        data = snap.pp.import_fragments(
-            input.fragments,
-            chrom_sizes=snap.genome.hg38,
-            file=output[0],
-            sorted_by_barcode=False,
-        )
+    script:
+        "combine_rvd_scatac.py"
 
-        meta = pd.read_csv(input.metadata)
-        meta = meta.set_index('barcodes',drop = True)
-        meta = meta.loc[data.obs_names]
-        data.obs = meta
-        
-        snap.tl.macs3(data, groupby='treatment-celltype')
-        peaks = snap.tl.merge_peaks(data.uns['macs3'], snap.genome.hg38)
-        snap.pp.make_peak_matrix(data, use_rep=peaks['Peaks'], inplace=True)
+rule all_snaps:
+    input:
+        expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype = CELLTYPES)
+
+rule build_snapatac_files:
+    input: 
+        metadata = "data/rvd_scatac/filtered/{celltype}_metadata.csv",
+        fragments = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz"
+    output:
+        snap = "data/rvd_scatac/snapatac/{celltype}_snap.h5ad"
+    conda:
+        "../../envs/snapatac.yml"
+    script:
+        "build_snapatac_files.py"
+
+rule all_archr_projects:
+    input:
+        expand("data/rvd_scatac/archr/{celltype}_ArchR/", celltype = CELLTYPES)
+
+rule build_archr_projects:
+    input: 
+        metadata = "data/rvd_scatac/filtered/{celltype}_metadata.csv",
+        fragments = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz"
+    output:
+        archr = directory("data/rvd_scatac/archr/{celltype}_ArchR/")
+    params:
+        celltypes = CELLTYPES,
+        contrast = "treatment"
+    conda:
+        "../../envs/archr.yml"
+    script:
+        "build_archr_projects.R"
