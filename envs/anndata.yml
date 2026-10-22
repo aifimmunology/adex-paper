@@ -1,0 +1,9 @@
+name: anndata
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - anndata=0.13.4
+  - python=3.14
+  - pandas=3.0.6
+prefix: /opt/conda/envs/anndata
