@@ -48,4 +48,6 @@ proj <- addReproduciblePeakSet(
     pathToMacs2 = "macs3"
 )
 
+proj <- addPeakMatrix(proj)
+
 saveArchRProject(proj)

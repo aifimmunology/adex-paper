@@ -135,7 +135,7 @@ SCATAC_STUDIES=["rvd_scatac"]
 SCATAC_ANALYSIS_CONFIG = pl.read_csv("config/scatac_analysis.csv")
 CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
-SNAPATAC_RUNS = SCATAC_ANALYSIS_CONFIG.join(
+SCATAC_RUNS = SCATAC_ANALYSIS_CONFIG.join(
     pl.DataFrame({"celltype": CELLTYPES}), how="cross"
 )
 
@@ -161,11 +161,11 @@ rule all_snapatac:
             "results/snapatac2/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
         ],
         zip,
-        scatac_study=SNAPATAC_RUNS["Study"].to_list(),
-        celltype=SNAPATAC_RUNS["celltype"].to_list(),
-        group1=SNAPATAC_RUNS["Group1"].to_list(),
-        group2=SNAPATAC_RUNS["Group2"].to_list(),
-        contrast=SNAPATAC_RUNS["Contrast"].to_list()
+        scatac_study=SCATAC_RUNS["Study"].to_list(),
+        celltype=SCATAC_RUNS["celltype"].to_list(),
+        group1=SCATAC_RUNS["Group1"].to_list(),
+        group2=SCATAC_RUNS["Group2"].to_list(),
+        contrast=SCATAC_RUNS["Contrast"].to_list()
         )
 
 for study in SCATAC_STUDIES:
@@ -198,16 +198,51 @@ for study in SCATAC_STUDIES:
         script:
             "src/differential/run_snapatac2.py"
 
-rule archr:
+rule all_archr:
     input:
-        "data/{scatac_study}/archr/{celltype}_ArchR"
-    output:
-        counts = "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv.gz",
-        ma_plot = "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
-    conda:
-        "envs/archr.yml"
-    script:
-        "src/differential/run_archr.py"
+        expand(
+        [
+            "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+        ],
+        zip,
+        scatac_study=SCATAC_RUNS["Study"].to_list(),
+        celltype=SCATAC_RUNS["celltype"].to_list(),
+        group1=SCATAC_RUNS["Group1"].to_list(),
+        group2=SCATAC_RUNS["Group2"].to_list(),
+        contrast=SCATAC_RUNS["Contrast"].to_list()
+        )
+
+
+for study in SCATAC_STUDIES:
+    study_runs = SCATAC_ANALYSIS_CONFIG.filter(pl.col("Study") == study)
+    out_prefix = "results/archr/" + study + "/{{celltype}}-{group1}-{group2}-{contrast}"
+
+    rule:
+        name: f"archr_{study}"
+        input:
+            "data/" + study + "/archr/{celltype}_ArchR",
+        output:
+            counts = expand(
+                out_prefix + "/differential.csv",
+                zip,
+                group1=study_runs["Group1"].to_list(),
+                group2=study_runs["Group2"].to_list(),
+                contrast=study_runs["Contrast"].to_list(),
+            ),
+            ma_plot = expand(
+                out_prefix + "/plotMA.pdf",
+                zip,
+                group1=study_runs["Group1"].to_list(),
+                group2=study_runs["Group2"].to_list(),
+                contrast=study_runs["Contrast"].to_list(),
+            ),
+        params:
+            contrasts = study_runs.select(["Group1", "Group2", "Contrast", "Design"]).to_dicts(),
+        conda:
+            "envs/archr.yml"
+        script:
+            "src/differential/run_archr.R"
 
 rule git_clone_adex_per_study_and_method:
     """
