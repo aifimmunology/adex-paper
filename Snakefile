@@ -252,7 +252,7 @@ rule git_clone_adex_per_study_and_method:
     output:
         directory("results/{method}/{study}/sc-deg-explorer")
     shell:
-        "git clone --recurse-submodules https://github.com/aifimmunology/sc-deg-explorer.git {output}"
+        "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
 rule combine_results_by_study_for_all_methods:
     """
@@ -307,4 +307,4 @@ rule git_clone_adex_combined_visualizations:
     output:
         directory("results/combined-visualizations/{study}")
     shell:
-        "git clone --recurse-submodules https://github.com/aifimmunology/sc-deg-explorer.git {output}"
+        "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"

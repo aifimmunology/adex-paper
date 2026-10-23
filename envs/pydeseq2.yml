@@ -1,4 +1,4 @@
-name: polars
+name: pydeseq2
 channels:
   - bioconda
   - conda-forge
@@ -9,4 +9,4 @@ dependencies:
   - anndata=0.13.3.post0
   - pydeseq2=0.5.4
   - pandas=3.0.5
-prefix: /opt/conda/envs/polars
+prefix: /opt/conda/envs/pydeseq2
