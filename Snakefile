@@ -72,7 +72,7 @@ rule limma:
     params:
         design = lambda wildcards: EXP_DESIGNS[wildcards.study]
     conda:
-        "envs/edgeR.yml"
+        "envs/edger.yml"
     log:
         "logs/limma/{study}/{group1}-{group2}-{contrast}.log"
     script:
@@ -88,7 +88,7 @@ rule edgeR:
     params:
         design = lambda wildcards: EXP_DESIGNS[wildcards.study]
     conda:
-        "envs/edgeR.yml"
+        "envs/edger.yml"
     log:
         "logs/edgeR/{study}/{group1}-{group2}-{contrast}.log"
     script:
@@ -130,6 +130,85 @@ rule collect_differential_files:
     script:
         "src/visualization/collect_differential_file.py"
 
+SCATAC_METHODS=["snapatac2", "archr"]
+SCATAC_STUDIES=["rvd_scatac"]
+SCATAC_ANALYSIS_CONFIG = pl.read_csv("config/scatac_analysis.csv")
+CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
+
+SNAPATAC_RUNS = SCATAC_ANALYSIS_CONFIG.join(
+    pl.DataFrame({"celltype": CELLTYPES}), how="cross"
+)
+
+rule all_scatac:
+    input:
+        expand([
+            "results/snapatac2/{scatac_study}/{group1}-{group2}-{contrast}/differential.csv.gz",
+            "results/snapatac2/{scatac_study}/{group1}-{group2}-{contrast}/plotMA.pdf",
+            "results/archr/{scatac_study}/{group1}-{group2}-{contrast}/differential.csv.gz",
+            "results/archr/{scatac_study}/{group1}-{group2}-{contrast}/plotMA.pdf"
+        ], zip,
+            scatac_study=SCATAC_ANALYSIS_CONFIG.select(pl.col("Study")).to_series().to_list(),
+            group1=SCATAC_ANALYSIS_CONFIG.select(pl.col("Group1")).to_series().to_list(),
+            group2=SCATAC_ANALYSIS_CONFIG.select(pl.col("Group2")).to_series().to_list(),
+            contrast=SCATAC_ANALYSIS_CONFIG.select(pl.col("Contrast")).to_series().to_list()
+        )
+
+rule all_snapatac:
+    input:
+        expand(
+        [
+            "results/snapatac2/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            "results/snapatac2/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+        ],
+        zip,
+        scatac_study=SNAPATAC_RUNS["Study"].to_list(),
+        celltype=SNAPATAC_RUNS["celltype"].to_list(),
+        group1=SNAPATAC_RUNS["Group1"].to_list(),
+        group2=SNAPATAC_RUNS["Group2"].to_list(),
+        contrast=SNAPATAC_RUNS["Contrast"].to_list()
+        )
+
+for study in SCATAC_STUDIES:
+    study_runs = SCATAC_ANALYSIS_CONFIG.filter(pl.col("Study") == study)
+    out_prefix = "results/snapatac2/" + study + "/{{celltype}}-{group1}-{group2}-{contrast}"
+
+    rule:
+        name: f"snapatac2_{study}"
+        input:
+            "data/" + study + "/snapatac/{celltype}_snap.h5ad",
+        output:
+            counts = expand(
+                out_prefix + "/differential.csv",
+                zip,
+                group1=study_runs["Group1"].to_list(),
+                group2=study_runs["Group2"].to_list(),
+                contrast=study_runs["Contrast"].to_list(),
+            ),
+            ma_plot = expand(
+                out_prefix + "/plotMA.pdf",
+                zip,
+                group1=study_runs["Group1"].to_list(),
+                group2=study_runs["Group2"].to_list(),
+                contrast=study_runs["Contrast"].to_list(),
+            ),
+        params:
+            contrasts = study_runs.select(["Group1", "Group2", "Contrast", "Design"]).to_dicts(),
+        conda:
+            "envs/snapatac.yml"
+        script:
+            "src/differential/run_snapatac2.py"
+
+rule archr:
+    input:
+        "data/{scatac_study}/archr/{celltype}_ArchR"
+    output:
+        counts = "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv.gz",
+        ma_plot = "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+    conda:
+        "envs/archr.yml"
+    script:
+        "src/differential/run_archr.py"
+
 rule git_clone_adex_per_study_and_method:
     """
     Manually configure the config/template.json for each of these outputs,
@@ -138,7 +217,7 @@ rule git_clone_adex_per_study_and_method:
     output:
         directory("results/{method}/{study}/sc-deg-explorer")
     shell:
-        "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
+        "git clone --recurse-submodules https://github.com/aifimmunology/sc-deg-explorer.git {output}"
 
 rule combine_results_by_study_for_all_methods:
     """
@@ -193,4 +272,4 @@ rule git_clone_adex_combined_visualizations:
     output:
         directory("results/combined-visualizations/{study}")
     shell:
-        "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
+        "git clone --recurse-submodules https://github.com/aifimmunology/sc-deg-explorer.git {output}"

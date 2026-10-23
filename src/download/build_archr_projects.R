@@ -47,3 +47,5 @@ proj <- addReproduciblePeakSet(
     groupBy = snakemake@params[["contrast"]],
     pathToMacs2 = "macs3"
 )
+
+saveArchRProject(proj)

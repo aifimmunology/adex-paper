@@ -13,6 +13,3 @@ sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,LPS,SE
 sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,LPS,PolyIC
 sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,geo.stimulation,SEB,PolyIC
 sound-life-wb-rna-seq,~geo.stimulation + sample.visitName,sample.visitName,Flu.Year.1.Day.7,Flu.Year.1.Day.0
-rvd-scatac,~treatment + celltype,treatment,lenalidomide,dmso
-rvd-scatac,~treatment + celltype,treatment,bortezomib,dmso
-rvd-scatac,~treatment + celltype,treatment,dexamethasone,dmso

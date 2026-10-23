@@ -9,7 +9,6 @@ rule get_airway:
         wget -O - https://raw.githubusercontent.com/BRITE-REU/programming-workshops/refs/heads/master/source/workshops/02_R/files/airway_metadata.csv > {output[0]}
         wget -O - https://raw.githubusercontent.com/BRITE-REU/programming-workshops/refs/heads/master/source/workshops/02_R/files/airway_scaledcounts.csv | gzip > {output[1]}
         """
-
 rule get_sound_life_wb_rna_seq_1:
     output:
         "data/sound-life-wb-rna-seq/sound-life_whole-blood_ex-vivo-stim.h5ad"
@@ -25,32 +24,9 @@ rule get_sound_life_wb_rna_seq_2:
         counts = "data/sound-life-wb-rna-seq/counts.csv.gz",
         md = "data/sound-life-wb-rna-seq/metadata.csv"
     conda:
-        "../../envs/anndata.yaml"
-    run:
-        import anndata as ad
-        import pandas as pd
-
-        # read anndata object
-        adata = ad.read_h5ad(input[0])
-
-        # create gene x sample matrix and export
-        df = pd.DataFrame(adata.X.T)
-        df.index = adata.var.name
-        df.index.name = 'gene'
-        df.columns = adata.obs["geo.accession"]
-        df.to_csv(output["counts"], doublequote=False, index=True)
-
-        # create sample x metadata df
-        custom_columns = ["geo.accession", "geo.stimulation", "sample.visitName"]
-        md = adata.obs[custom_columns].copy()
-
-        # column formatting
-        md["geo.stimulation"] = md["geo.stimulation"].str.replace("Poly I:C", "PolyIC", regex=False)
-        md["sample.visitName"] = md["sample.visitName"].str.replace(" ", ".", regex=False)
-        md["sample.visitName"] = md["sample.visitName"].str.replace("-", ".", regex=False)
-
-        # export md df
-        md.to_csv(output["md"], doublequote=False, index=False)
+        "../../envs/anndata.yml"
+    script:
+        "get_sound_life_wb_rna_seq_2.py"
 
 rule get_rvd_scatac:
     output:
@@ -91,7 +67,7 @@ rule all_snaps:
         expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype = CELLTYPES)
 
 rule build_snapatac_files:
-    input: 
+    input:
         metadata = "data/rvd_scatac/filtered/{celltype}_metadata.csv",
         fragments = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz"
     output:
