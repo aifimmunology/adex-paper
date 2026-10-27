@@ -59,6 +59,8 @@ rule combine_rvd_scatac:
         index     = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi"
     conda:
         "../../envs/snapatac.yml"
+    resources:
+        combine_scatac_lock=1
     script:
         "combine_rvd_scatac.py"
 
