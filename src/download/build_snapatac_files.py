@@ -10,6 +10,15 @@ def main():
         sorted_by_barcode=False,
     )
 
+    if data.n_obs == 0:
+        data.close()
+        raise ValueError(
+            f"No cells were imported from {snakemake.input.fragments}. "
+            "SnapATAC2 requires at least 200 unique fragments per barcode by default. "
+            "Check for empty or truncated fragment inputs and chromosome names "
+            "that do not match hg38 before changing the QC threshold."
+        )
+
     meta = pd.read_csv(snakemake.input.metadata)
     meta = meta.set_index("barcodes", drop=True)
     meta = meta.loc[data.obs_names]

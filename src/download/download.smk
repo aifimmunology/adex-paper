@@ -1,5 +1,9 @@
 import polars as pl
 
+# atac dataset variables
+TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
+CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
+
 rule get_airway:
     output:
         "data/airway/metadata.csv",
@@ -9,6 +13,7 @@ rule get_airway:
         wget -O - https://raw.githubusercontent.com/BRITE-REU/programming-workshops/refs/heads/master/source/workshops/02_R/files/airway_metadata.csv > {output[0]}
         wget -O - https://raw.githubusercontent.com/BRITE-REU/programming-workshops/refs/heads/master/source/workshops/02_R/files/airway_scaledcounts.csv | gzip > {output[1]}
         """
+
 rule get_sound_life_wb_rna_seq_1:
     output:
         "data/sound-life-wb-rna-seq/sound-life_whole-blood_ex-vivo-stim.h5ad"
@@ -44,27 +49,18 @@ rule get_rvd_scatac:
         wget -O - https://github.com/aifimmunology/repro-vrd-tea-seq/raw/refs/heads/development/tables/output/Supp-Table-02_cell_metadata_2023-10-30.csv.gz > {output[4]}
         """
 
-TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
-CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
-
 rule combine_rvd_scatac:
     input:
         meta = "data/rvd_scatac/raw/raw_metadata.csv.gz",
         frag = expand("data/rvd_scatac/raw/{treatment}_fragments.tsv.gz", treatment=TREATMENTS)
     output:
-        out_metadata  = expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
-        out_fragments = expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
-        out_index     = expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES)
-    params:
-        celltypes = CELLTYPES
+        metadata  = "data/rvd_scatac/filtered/{celltype}_metadata.csv",
+        fragments = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz",
+        index     = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi"
     conda:
         "../../envs/snapatac.yml"
     script:
         "combine_rvd_scatac.py"
-
-rule all_snaps:
-    input:
-        expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype = CELLTYPES)
 
 rule build_snapatac_files:
     input:
@@ -77,18 +73,13 @@ rule build_snapatac_files:
     script:
         "build_snapatac_files.py"
 
-rule all_archr_projects:
-    input:
-        expand("data/rvd_scatac/archr/{celltype}_ArchR/", celltype = CELLTYPES)
-
 rule build_archr_projects:
     input: 
         metadata = "data/rvd_scatac/filtered/{celltype}_metadata.csv",
         fragments = "data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz"
     output:
-        archr = directory("data/rvd_scatac/archr/{celltype}_ArchR/")
+        archr = directory("data/rvd_scatac/archr/{celltype}_ArchR")
     params:
-        celltypes = CELLTYPES,
         contrast = "treatment"
     conda:
         "../../envs/archr.yml"

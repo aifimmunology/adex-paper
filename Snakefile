@@ -3,13 +3,20 @@ import gzip
 
 import polars as pl
 
+# bulk rna dataset variables
 METHODS=["deseq2", "limma", "edgeR"]
 STUDIES=["airway", "sound-life-wb-rna-seq"]
 ANALYSIS_CONFIG = pl.read_csv("config/analysis.csv")
 EXP_DESIGNS = dict(zip(ANALYSIS_CONFIG["Study"], ANALYSIS_CONFIG["Design"]))
 
+# atac dataset variables
+ATAC_CONFIG = pl.read_csv("config/scatac_analysis.csv")
+TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
+CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
+
 wildcard_constraints:
-    study="|".join(STUDIES)
+    study="|".join(STUDIES),
+    celltype="|".join(CELLTYPES)
 
 rule all:
     input:
@@ -41,7 +48,39 @@ rule all:
         expand([
             "results/combined-visualizations/inputs/{study}-all-methods.csv.gz",
             "results/combined-visualizations/{study}"
-        ], study=STUDIES)
+        ], study=STUDIES),
+
+        # atac results --------------------------------------------------------
+
+        # rvd dataset download
+        expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES),
+
+        # rvd snapatac input
+        expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype=CELLTYPES),
+
+        # rvd archr input
+        expand("data/rvd_scatac/archr/{celltype}_ArchR", celltype = CELLTYPES),
+
+        # snapatac outputs
+        expand([
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+        ],
+            method=["snapatac2", "archr"],
+            scatac_study=ATAC_CONFIG["Study"].to_list(),
+            celltype=CELLTYPES,
+            group1=ATAC_CONFIG["Group1"].to_list(),
+            group2=ATAC_CONFIG["Group2"].to_list(),
+            contrast=ATAC_CONFIG["Contrast"].to_list()
+        ),
+
+        # collect atac differential results
+        expand("results/{method}/{study}/all-atac-differential-results.csv.gz",
+            method=["snapatac2", "archr"],
+            study=ATAC_CONFIG["Study"].to_list()
+        )
 
 include: "src/download/download.smk"
 
@@ -130,119 +169,56 @@ rule collect_differential_files:
     script:
         "src/visualization/collect_differential_file.py"
 
-SCATAC_METHODS=["snapatac2", "archr"]
-SCATAC_STUDIES=["rvd_scatac"]
-SCATAC_ANALYSIS_CONFIG = pl.read_csv("config/scatac_analysis.csv")
-CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
-
-SCATAC_RUNS = SCATAC_ANALYSIS_CONFIG.join(
-    pl.DataFrame({"celltype": CELLTYPES}), how="cross"
-)
-
-rule all_scatac:
+rule snapatac2:
     input:
-        expand([
-            "results/snapatac2/{scatac_study}/{group1}-{group2}-{contrast}/differential.csv.gz",
-            "results/snapatac2/{scatac_study}/{group1}-{group2}-{contrast}/plotMA.pdf",
-            "results/archr/{scatac_study}/{group1}-{group2}-{contrast}/differential.csv.gz",
-            "results/archr/{scatac_study}/{group1}-{group2}-{contrast}/plotMA.pdf"
-        ], zip,
-            scatac_study=SCATAC_ANALYSIS_CONFIG.select(pl.col("Study")).to_series().to_list(),
-            group1=SCATAC_ANALYSIS_CONFIG.select(pl.col("Group1")).to_series().to_list(),
-            group2=SCATAC_ANALYSIS_CONFIG.select(pl.col("Group2")).to_series().to_list(),
-            contrast=SCATAC_ANALYSIS_CONFIG.select(pl.col("Contrast")).to_series().to_list()
-        )
+        "data/rvd_scatac/snapatac/{celltype}_snap.h5ad"
+    output:
+        counts = "results/snapatac2/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+        ma_plot = "results/snapatac2/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+    conda:
+        "envs/snapatac.yml"
+    script:
+        "src/differential/run_snapatac2.py"
 
-rule all_snapatac:
+rule archr:
     input:
-        expand(
-        [
-            "results/snapatac2/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
-            "results/snapatac2/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
-        ],
-        zip,
-        scatac_study=SCATAC_RUNS["Study"].to_list(),
-        celltype=SCATAC_RUNS["celltype"].to_list(),
-        group1=SCATAC_RUNS["Group1"].to_list(),
-        group2=SCATAC_RUNS["Group2"].to_list(),
-        contrast=SCATAC_RUNS["Contrast"].to_list()
-        )
+        "data/rvd_scatac/archr/{celltype}_ArchR"
+    output:
+        counts = "results/archr/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+        ma_plot = "results/archr/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+    conda:
+        "envs/archr.yml"
+    script:
+        "src/differential/run_archr.R"
 
-for study in SCATAC_STUDIES:
-    study_runs = SCATAC_ANALYSIS_CONFIG.filter(pl.col("Study") == study)
-    out_prefix = "results/snapatac2/" + study + "/{{celltype}}-{group1}-{group2}-{contrast}"
+def get_atac_differential_files_by_contrast_and_groups(wildcards):
+    output = []
+    for row in ATAC_CONFIG.filter(pl.col("Study") == wildcards.study).iter_rows(named=True):
+        output.extend(expand(
+            "results/{method}/{study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            method=wildcards.method,
+            study=wildcards.study,
+            celltype=CELLTYPES,
+            group1=row["Group1"],
+            group2=row["Group2"],
+            contrast=row["Contrast"],
+        ))
+    return output
 
-    rule:
-        name: f"snapatac2_{study}"
-        input:
-            "data/" + study + "/snapatac/{celltype}_snap.h5ad",
-        output:
-            counts = expand(
-                out_prefix + "/differential.csv",
-                zip,
-                group1=study_runs["Group1"].to_list(),
-                group2=study_runs["Group2"].to_list(),
-                contrast=study_runs["Contrast"].to_list(),
-            ),
-            ma_plot = expand(
-                out_prefix + "/plotMA.pdf",
-                zip,
-                group1=study_runs["Group1"].to_list(),
-                group2=study_runs["Group2"].to_list(),
-                contrast=study_runs["Contrast"].to_list(),
-            ),
-        params:
-            contrasts = study_runs.select(["Group1", "Group2", "Contrast", "Design"]).to_dicts(),
-        conda:
-            "envs/snapatac.yml"
-        script:
-            "src/differential/run_snapatac2.py"
-
-rule all_archr:
+rule collect_atac_differential_files:
     input:
-        expand(
-        [
-            "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
-            "results/archr/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
-        ],
-        zip,
-        scatac_study=SCATAC_RUNS["Study"].to_list(),
-        celltype=SCATAC_RUNS["celltype"].to_list(),
-        group1=SCATAC_RUNS["Group1"].to_list(),
-        group2=SCATAC_RUNS["Group2"].to_list(),
-        contrast=SCATAC_RUNS["Contrast"].to_list()
-        )
-
-
-for study in SCATAC_STUDIES:
-    study_runs = SCATAC_ANALYSIS_CONFIG.filter(pl.col("Study") == study)
-    out_prefix = "results/archr/" + study + "/{{celltype}}-{group1}-{group2}-{contrast}"
-
-    rule:
-        name: f"archr_{study}"
-        input:
-            "data/" + study + "/archr/{celltype}_ArchR",
-        output:
-            counts = expand(
-                out_prefix + "/differential.csv",
-                zip,
-                group1=study_runs["Group1"].to_list(),
-                group2=study_runs["Group2"].to_list(),
-                contrast=study_runs["Contrast"].to_list(),
-            ),
-            ma_plot = expand(
-                out_prefix + "/plotMA.pdf",
-                zip,
-                group1=study_runs["Group1"].to_list(),
-                group2=study_runs["Group2"].to_list(),
-                contrast=study_runs["Contrast"].to_list(),
-            ),
-        params:
-            contrasts = study_runs.select(["Group1", "Group2", "Contrast", "Design"]).to_dicts(),
-        conda:
-            "envs/archr.yml"
-        script:
-            "src/differential/run_archr.R"
+        get_atac_differential_files_by_contrast_and_groups
+    output:
+        "results/{method}/{study}/all-atac-differential-results.csv.gz"
+    wildcard_constraints:
+        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        method="snapatac2|archr"
+    conda:
+        "envs/pydeseq2.yml"
+    log:
+        "logs/collect_differential_files/{method}/{study}.log"
+    script:
+        "src/visualization/collect_differential_file.py"
 
 rule git_clone_adex_per_study_and_method:
     """
