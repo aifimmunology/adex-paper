@@ -11,6 +11,7 @@ EXP_DESIGNS = dict(zip(ANALYSIS_CONFIG["Study"], ANALYSIS_CONFIG["Design"]))
 
 # atac dataset variables
 ATAC_CONFIG = pl.read_csv("config/scatac_analysis.csv")
+ATAC_METHODS = ["snapatac2", "archr"]
 TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
 CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
@@ -77,8 +78,11 @@ rule all:
         ),
 
         # collect atac differential results
-        expand("results/{method}/{study}/all-atac-differential-results.csv.gz",
-            method=["snapatac2", "archr"],
+        expand([
+            "results/{method}/{study}/all-atac-differential-results.csv.gz",
+            "results/{method}/{study}/sc-deg-explorer"
+        ],
+            method=ATAC_METHODS,
             study=ATAC_CONFIG["Study"].to_list()
         )
 
@@ -227,6 +231,8 @@ rule git_clone_adex_per_study_and_method:
     """
     output:
         directory("results/{method}/{study}/sc-deg-explorer")
+    wildcard_constraints:
+        study="|".join(STUDIES + ATAC_CONFIG["Study"].unique().to_list())
     shell:
         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
