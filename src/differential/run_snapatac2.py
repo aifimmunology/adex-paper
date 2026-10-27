@@ -56,6 +56,15 @@ def main():
         how = 'left'
     )
     
+    # insert covariates
+    diff_peaks = diff_peaks.with_columns(
+        pl.lit(snakemake.wildcards["celltype"]).alias("celltype"),
+        pl.lit(snakemake.wildcards["group1"]).alias("group1"),
+        pl.lit(snakemake.wildcards["group2"]).alias("group2"),
+    )
+    
+    breakpoint()
+    
     # Save differential peaks
     diff_peaks.write_csv(snakemake.output.counts)
     
