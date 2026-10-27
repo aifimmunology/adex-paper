@@ -63,8 +63,6 @@ def main():
         pl.lit(snakemake.wildcards["group2"]).alias("group2"),
     )
     
-    breakpoint()
-    
     # Save differential peaks
     diff_peaks.write_csv(snakemake.output.counts)
     
