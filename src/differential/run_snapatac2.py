@@ -64,7 +64,9 @@ def main():
     )
     
     # Save differential peaks
-    diff_peaks.write_csv(snakemake.output.counts)
+    diff_peaks.filter(
+        pl.col('adjusted p-value') < 0.90
+    ).write_csv(snakemake.output.counts)
     
     # Build MA plot
     sig_peaks = diff_peaks.filter(

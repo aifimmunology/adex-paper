@@ -32,6 +32,9 @@ marker_df$celltype <- snakemake@wildcards[["celltype"]]
 marker_df$group1 <- snakemake@wildcards[["group1"]]
 marker_df$group2 <- snakemake@wildcards[["group2"]]
 
+# basic filter
+marker_df = marker_df[marker_df$FDR < 0.90, ]
+
 write.csv(
     marker_df,
     snakemake@output[["counts"]],
