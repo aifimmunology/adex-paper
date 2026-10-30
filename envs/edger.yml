@@ -1,0 +1,9 @@
+name: polars
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - python=3.14
+  - polars
+  - bioconductor-edger=4.8.2
+prefix: /opt/conda/envs/polars

@@ -1,0 +1,11 @@
+name: snapatac
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - numpy=2.5.4
+  - plotnine=0.15.8
+  - pysam=0.24.1
+  - python=3.12
+  - snapatac2=2.10.0
+prefix: /opt/conda/envs/snapatac

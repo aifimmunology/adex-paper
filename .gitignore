@@ -8,6 +8,8 @@ archive
 # R
 .RData
 .Rhistory
+ArchRLogs/
+Rplots.pdf
 
 # python
 .python-version

@@ -3,13 +3,21 @@ import gzip
 
 import polars as pl
 
+# bulk rna dataset variables
 METHODS=["deseq2", "limma", "edgeR"]
 STUDIES=["airway", "sound-life-wb-rna-seq"]
 ANALYSIS_CONFIG = pl.read_csv("config/analysis.csv")
 EXP_DESIGNS = dict(zip(ANALYSIS_CONFIG["Study"], ANALYSIS_CONFIG["Design"]))
 
+# atac dataset variables
+ATAC_CONFIG = pl.read_csv("config/scatac_analysis.csv")
+ATAC_METHODS = ["snapatac2", "archr"]
+TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
+CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
+
 wildcard_constraints:
-    study="|".join(STUDIES)
+    study="|".join(STUDIES),
+    celltype="|".join(CELLTYPES)
 
 rule all:
     input:
@@ -41,7 +49,42 @@ rule all:
         expand([
             "results/combined-visualizations/inputs/{study}-all-methods.csv.gz",
             "results/combined-visualizations/{study}"
-        ], study=STUDIES)
+        ], study=STUDIES),
+
+        # atac results --------------------------------------------------------
+
+        # rvd dataset download
+        expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES),
+
+        # rvd snapatac input
+        expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype=CELLTYPES),
+
+        # rvd archr input
+        expand("data/rvd_scatac/archr/{celltype}_ArchR", celltype = CELLTYPES),
+
+        # snapatac outputs
+        expand([
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+        ],
+            method=["snapatac2", "archr"],
+            scatac_study=ATAC_CONFIG["Study"].to_list(),
+            celltype=CELLTYPES,
+            group1=ATAC_CONFIG["Group1"].to_list(),
+            group2=ATAC_CONFIG["Group2"].to_list(),
+            contrast=ATAC_CONFIG["Contrast"].to_list()
+        ),
+
+        # collect atac differential results
+        expand([
+            "results/{method}/{study}/all-atac-differential-results.csv.gz",
+            "results/{method}/{study}/sc-deg-explorer"
+        ],
+            method=ATAC_METHODS,
+            study=ATAC_CONFIG["Study"].to_list()
+        )
 
 include: "src/download/download.smk"
 
@@ -72,7 +115,7 @@ rule limma:
     params:
         design = lambda wildcards: EXP_DESIGNS[wildcards.study]
     conda:
-        "envs/edgeR.yml"
+        "envs/edger.yml"
     log:
         "logs/limma/{study}/{group1}-{group2}-{contrast}.log"
     script:
@@ -88,7 +131,7 @@ rule edgeR:
     params:
         design = lambda wildcards: EXP_DESIGNS[wildcards.study]
     conda:
-        "envs/edgeR.yml"
+        "envs/edger.yml"
     log:
         "logs/edgeR/{study}/{group1}-{group2}-{contrast}.log"
     script:
@@ -130,6 +173,57 @@ rule collect_differential_files:
     script:
         "src/visualization/collect_differential_file.py"
 
+rule snapatac2:
+    input:
+        "data/rvd_scatac/snapatac/{celltype}_snap.h5ad"
+    output:
+        counts = "results/snapatac2/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+        ma_plot = "results/snapatac2/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+    conda:
+        "envs/snapatac.yml"
+    script:
+        "src/differential/run_snapatac2.py"
+
+rule archr:
+    input:
+        "data/rvd_scatac/archr/{celltype}_ArchR"
+    output:
+        counts = "results/archr/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+        ma_plot = "results/archr/rvd_scatac/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+    conda:
+        "envs/archr.yml"
+    script:
+        "src/differential/run_archr.R"
+
+def get_atac_differential_files_by_contrast_and_groups(wildcards):
+    output = []
+    for row in ATAC_CONFIG.filter(pl.col("Study") == wildcards.study).iter_rows(named=True):
+        output.extend(expand(
+            "results/{method}/{study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            method=wildcards.method,
+            study=wildcards.study,
+            celltype=CELLTYPES,
+            group1=row["Group1"],
+            group2=row["Group2"],
+            contrast=row["Contrast"],
+        ))
+    return output
+
+rule collect_atac_differential_files:
+    input:
+        get_atac_differential_files_by_contrast_and_groups
+    output:
+        "results/{method}/{study}/all-atac-differential-results.csv.gz"
+    wildcard_constraints:
+        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        method="snapatac2|archr"
+    conda:
+        "envs/pydeseq2.yml"
+    log:
+        "logs/collect_differential_files/{method}/{study}.log"
+    script:
+        "src/visualization/collect_differential_file.py"
+
 rule git_clone_adex_per_study_and_method:
     """
     Manually configure the config/template.json for each of these outputs,
@@ -137,6 +231,8 @@ rule git_clone_adex_per_study_and_method:
     """
     output:
         directory("results/{method}/{study}/sc-deg-explorer")
+    wildcard_constraints:
+        study="|".join(STUDIES + ATAC_CONFIG["Study"].unique().to_list())
     shell:
         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
@@ -152,6 +248,8 @@ rule combine_results_by_study_for_all_methods:
     conda:
         "envs/pydeseq2.yml"
     run:
+        import polars as pl
+        
         dfs = [pl.read_csv(i).with_columns(
             File=pl.lit(i)
         ).with_columns(

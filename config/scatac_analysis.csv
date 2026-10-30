@@ -1,0 +1,4 @@
+Study,Design,Contrast,Group1,Group2
+rvd_scatac,~treatment + celltype,treatment,lenalidomide,dmso
+rvd_scatac,~treatment + celltype,treatment,bortezomib,dmso
+rvd_scatac,~treatment + celltype,treatment,dexamethasone,dmso
