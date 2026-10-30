@@ -59,9 +59,9 @@ def main():
     
     # insert covariates
     diff_peaks = diff_peaks.with_columns(
-        pl.lit(snakemake.wildcards["celltype"]).alias("celltype"),
-        pl.lit(snakemake.wildcards["group1"].replace("_", "-")).alias("group1"),
-        pl.lit(snakemake.wildcards["group2"].replace("_", "-")).alias("group2"),
+        pl.lit(snakemake.wildcards["celltype"].replace("_", "-")).alias("celltype"),
+        pl.lit(snakemake.wildcards["group1"]).alias("group1"),
+        pl.lit(snakemake.wildcards["group2"]).alias("group2")
     )
     
     # Save differential peaks
