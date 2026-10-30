@@ -28,12 +28,14 @@ test_regions <- data.frame(
 marker_df <- cbind(test_regions, test_df)
 
 # add covariates
-marker_df$celltype <- snakemake@wildcards[["celltype"]]
+marker_df$celltype <- gsub("_", "-", snakemake@wildcards[["celltype"]], fixed = TRUE)
 marker_df$group1 <- snakemake@wildcards[["group1"]]
 marker_df$group2 <- snakemake@wildcards[["group2"]]
 
 # basic filter
-marker_df = marker_df[marker_df$FDR < 0.90, ]
+marker_df = marker_df[
+    !is.na(marker_df$FDR) & marker_df$FDR < 0.10,
+]
 
 write.csv(
     marker_df,

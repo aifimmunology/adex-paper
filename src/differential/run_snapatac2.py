@@ -29,7 +29,8 @@ def main():
         cell_group1=group1_lgl,
         cell_group2=group2_lgl,
         features=peaks_selected,
-        min_log_fc=0
+        min_log_fc=0.25,
+        min_pct=0.10
     )
     
     # Compute mean RPM values - used for MA plots.
@@ -59,13 +60,13 @@ def main():
     # insert covariates
     diff_peaks = diff_peaks.with_columns(
         pl.lit(snakemake.wildcards["celltype"]).alias("celltype"),
-        pl.lit(snakemake.wildcards["group1"]).alias("group1"),
-        pl.lit(snakemake.wildcards["group2"]).alias("group2"),
+        pl.lit(snakemake.wildcards["group1"].replace("_", "-")).alias("group1"),
+        pl.lit(snakemake.wildcards["group2"].replace("_", "-")).alias("group2"),
     )
     
     # Save differential peaks
     diff_peaks.filter(
-        pl.col('adjusted p-value') < 0.90
+        pl.col('adjusted p-value') < 0.01
     ).write_csv(snakemake.output.counts)
     
     # Build MA plot
