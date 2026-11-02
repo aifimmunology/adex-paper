@@ -84,7 +84,17 @@ rule all:
         ],
             method=ATAC_METHODS,
             study=ATAC_CONFIG["Study"].to_list()
-        )
+        ),
+
+        # collect configs
+        expand([
+            "config/adex-examples/{method}-{study}-template.json",
+            "config/adex-examples/{method}-{study}-markdown",
+        ], method=METHODS, study=STUDIES),
+        expand([
+            "config/adex-examples-atac/{method}-{study}-template.json",
+            "config/adex-examples-atac/{method}-{study}-markdown",
+        ], method=ATAC_METHODS, study=ATAC_CONFIG["Study"].to_list()),
 
 include: "src/download/download.smk"
 
@@ -290,3 +300,47 @@ rule git_clone_adex_combined_visualizations:
         directory("results/combined-visualizations/{study}")
     shell:
         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
+
+rule copy_template:
+    input:
+        "results/{method}/{study}/sc-deg-explorer/config/template.json"
+    output:
+        "config/adex-examples/{method}-{study}-template.json"
+    shell:
+        "cp {input} {output}"
+
+rule copy_template_atac:
+    input:
+        "results/{method}/{study}/sc-deg-explorer/config/template.json"
+    output:
+        "config/adex-examples-atac/{method}-{study}-template.json"
+    wildcard_constraints:
+        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        method="|".join(ATAC_METHODS)
+    shell:
+        "cp {input} {output}"
+
+rule copy_markdowns:
+    """
+    These files configure startup message, help page, and covariate descriptions.
+    """
+    input:
+        "results/{method}/{study}/sc-deg-explorer/assets/markdown"
+    output:
+        directory("config/adex-examples/{method}-{study}-markdown")
+    shell:
+        "cp -rf {input} {output}"
+
+rule copy_markdowns_atac:
+    """
+    These files configure startup message, help page, and covariate descriptions.
+    """
+    input:
+        "results/{method}/{study}/sc-deg-explorer/assets/markdown"
+    output:
+        directory("config/adex-examples-atac/{method}-{study}-markdown")
+    wildcard_constraints:
+        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        method="|".join(ATAC_METHODS)
+    shell:
+        "cp -rf {input} {output}"
