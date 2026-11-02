@@ -1,0 +1,80 @@
+{
+    "app": {
+        "app_title": "Airway dataset analyzed with limma",
+        "institute_link": "https://alleninstitute.org/division/immunology",
+        "study_overview_link": "https://alleninstitute.org/division/immunology/",
+        "modules": {
+            "help_page_content": "assets/markdown/help_page.md",
+            "startup_modal_content": "assets/markdown/startup_modal.md",
+            "schema": "tests/schema.json",
+            "gene_panel": true,
+            "covariate_help": "assets/markdown/covariate-help.md"
+        }
+    },
+    "sc-deg-explorer": {
+        "experiment": {
+            "_comment": "What are the independent variables in your experiment? These must match column names.",
+            "covariates": [
+                "group1",
+                "group2",
+                "contrast"
+            ],
+            "default_features": {
+                "_comment": "Define the default value of dropdowns for each covariate. These values come from the input DE CSV file, and should represent a valid combination of conditions.",
+                "group1": "treated",
+                "group2": "control",
+                "contrast": "dex"
+            },
+            "default_gene": "ENSG00000000003"
+        },
+        "preprocess": {
+            "deseq2": {
+                "file": "../all-differential-results.csv.gz",
+                "no-means": false,
+                "adjp_cutoff": 0.05,
+                "cell_type_annotation": {
+                    "_comment": "[file] is either a path to a csv file or empty string",
+                    "file": ""
+                },
+                "columns": {
+                    "_comment": "Please point the program to specific columns in your input CSV file.",
+                    "gene_col": "gene",
+                    "padj_col": "adj.P.Val",
+                    "lfc_col": "logFC",
+                    "mean_col": "AveExpr"
+                }
+            }
+        },
+        "data": {
+            "deseq2": {
+                "specifications": {
+                    "data_type": "deg",
+                    "file_type": "parquet",
+                    "ma_plot": true,
+                    "deg_by_covariates": true,
+                    "summaries_plot": {
+                        "make": false,
+                        "_comment": "This figure must be accompanied by a cell_type_annotation file!",
+                        "const_covariates": [
+                            "Zone1",
+                            "Zone2",
+                            "Disease"
+                        ],
+                        "vary_covariate": [
+                            "CellType"
+                        ]
+                    }
+                },
+                "files": {
+                    "adjp": "results/deg/adjp.parquet",
+                    "log2fc": "results/deg/log2fc.parquet",
+                    "t_adjp": "results/deg/t-adjp.parquet",
+                    "t_log2fc": "results/deg/t-log2fc.parquet",
+                    "meta": "results/deg/meta.parquet",
+                    "means": "results/deg/means.parquet",
+                    "summaries": "results/deg/summaries.parquet"
+                }
+            }
+        }
+    }
+}
