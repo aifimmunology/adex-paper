@@ -12,6 +12,7 @@ EXP_DESIGNS = dict(zip(ANALYSIS_CONFIG["Study"], ANALYSIS_CONFIG["Design"]))
 # atac dataset variables
 ATAC_CONFIG = pl.read_csv("config/scatac_analysis.csv")
 ATAC_METHODS = ["snapatac2", "archr"]
+ATAC_STUDIES = ATAC_CONFIG["Study"].to_list()
 TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
 CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
@@ -69,8 +70,8 @@ rule all:
             "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
             "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
         ],
-            method=["snapatac2", "archr"],
-            scatac_study=ATAC_CONFIG["Study"].to_list(),
+            method=ATAC_METHODS,
+            scatac_study=ATAC_STUDIES,
             celltype=CELLTYPES,
             group1=ATAC_CONFIG["Group1"].to_list(),
             group2=ATAC_CONFIG["Group2"].to_list(),
@@ -95,6 +96,10 @@ rule all:
             "config/adex-examples-atac/{method}-{study}-template.json",
             "config/adex-examples-atac/{method}-{study}-markdown",
         ], method=ATAC_METHODS, study=ATAC_CONFIG["Study"].to_list()),
+
+        # rename differential results files
+        expand("results/{method}/{study}/{method}-{study}-all-differential-results.csv.gz", method=METHODS, study=STUDIES),
+        expand("results/{method}/{study}/{method}-{study}-all-atac-differential-results.csv.gz", method=ATAC_METHODS, study=ATAC_STUDIES),
 
 include: "src/download/download.smk"
 
@@ -315,7 +320,7 @@ rule copy_template_atac:
     output:
         "config/adex-examples-atac/{method}-{study}-template.json"
     wildcard_constraints:
-        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        study="|".join(ATAC_STUDIES),
         method="|".join(ATAC_METHODS)
     shell:
         "cp {input} {output}"
@@ -340,7 +345,32 @@ rule copy_markdowns_atac:
     output:
         directory("config/adex-examples-atac/{method}-{study}-markdown")
     wildcard_constraints:
-        study="|".join(ATAC_CONFIG["Study"].unique().to_list()),
+        study="|".join(ATAC_STUDIES),
         method="|".join(ATAC_METHODS)
     shell:
         "cp -rf {input} {output}"
+
+rule rename_rna_results:
+    """
+    Make differential results filenames unique.
+    """
+    input:
+        "results/{method}/{study}/all-differential-results.csv.gz"
+    output:
+        "results/{method}/{study}/{method}-{study}-all-differential-results.csv.gz"
+    shell:
+        "cp {input} {output}"
+
+rule rename_atac_results:
+    """
+    Make differential results filenames unique.
+    """
+    input:
+        "results/{method}/{study}/all-atac-differential-results.csv.gz"
+    output:
+        "results/{method}/{study}/{method}-{study}-all-atac-differential-results.csv.gz"
+    wildcard_constraints:
+        study="|".join(ATAC_STUDIES),
+        method="|".join(ATAC_METHODS)
+    shell:
+        "cp {input} {output}"
