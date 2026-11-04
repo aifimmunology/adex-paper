@@ -16,6 +16,7 @@ Rplots.pdf
 
 # snakemake
 .snakemake
+.snakemake_timestamp
 
 # project
 data/

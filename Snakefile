@@ -46,12 +46,6 @@ rule all:
             study=STUDIES
         ),
 
-        # visualizations per project combining multiple types of DE schemes
-        expand([
-            "results/combined-visualizations/inputs/{study}-all-methods.csv.gz",
-            "results/combined-visualizations/{study}"
-        ], study=STUDIES),
-
         # atac results --------------------------------------------------------
 
         # rvd dataset download
@@ -299,12 +293,6 @@ rule combine_results_by_study_for_all_methods:
         ])
 
         df.write_csv(output[0], compression="gzip")
-
-rule git_clone_adex_combined_visualizations:
-    output:
-        directory("results/combined-visualizations/{study}")
-    shell:
-        "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
 rule copy_template:
     input:
