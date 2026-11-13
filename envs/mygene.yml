@@ -1,0 +1,8 @@
+name: mygene
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - mygene=3.2.2
+  - polars=2.1.0
+  - tqdm=4.70.1

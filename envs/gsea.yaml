@@ -1,0 +1,9 @@
+name: gsea
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - gseapy=1.3.2
+  - polars=1.44.1
+  - pyarrow=26.0.1

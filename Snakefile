@@ -17,12 +17,17 @@ TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
 CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
 wildcard_constraints:
-    study="|".join(STUDIES),
-    celltype="|".join(CELLTYPES)
+    study="|".join(STUDIES + ATAC_STUDIES),
+    celltype="|".join(CELLTYPES),
+    method="|".join(METHODS + ATAC_METHODS)
 
 rule all:
     input:
-        # differential results ------------------------------------------------
+        # miscellaneous -------------------------------------------------------
+        ".adex-paper/gene-aliases.parquet",
+        ".adex-paper/gene-sets/MSigDB_Hallmark_2020.gmt",
+
+        # rna results ---------------------------------------------------------
         expand([
             "results/deseq2/{study}/{group1}-{group2}-{contrast}/differential.csv.gz",
             "results/deseq2/{study}/{group1}-{group2}-{contrast}/plotMA.pdf",
@@ -41,10 +46,22 @@ rule all:
         expand([
             "results/{method}/{study}/all-differential-results.csv.gz",
             "results/{method}/{study}/sc-deg-explorer"
-        ], 
+        ],
             method=METHODS,
             study=STUDIES
         ),
+
+        expand(
+            "results/{method}/{study}/{group1}-{group2}-{contrast}/gsea/gsea-results.tsv.gz",
+            zip,
+            method=[method for method in METHODS for _ in range(ANALYSIS_CONFIG.height)],
+            study=ANALYSIS_CONFIG["Study"].to_list() * len(METHODS),
+            group1=ANALYSIS_CONFIG["Group1"].to_list() * len(METHODS),
+            group2=ANALYSIS_CONFIG["Group2"].to_list() * len(METHODS),
+            contrast=ANALYSIS_CONFIG["Contrast"].to_list() * len(METHODS),
+        ),
+
+        expand("results/{method}/{study}/all-gsea-results.tsv.gz", method=METHODS, study=STUDIES),
 
         # atac results --------------------------------------------------------
 
@@ -146,6 +163,48 @@ rule edgeR:
     script:
         "src/differential/run_edgeR.R"
 
+rule gsea:
+    input:
+        "results/{method}/{study}/{group1}-{group2}-{contrast}/differential.csv.gz",
+        rules.build_gene_aliases.output[0],
+        rules.download_gene_sets.output[0]
+    output:
+        "results/{method}/{study}/{group1}-{group2}-{contrast}/gsea/gsea-results.tsv.gz"
+    wildcard_constraints:
+        method="|".join(METHODS),
+        study="|".join(STUDIES)
+    conda:
+        "envs/gsea.yaml"
+    script:
+        "src/enrichment/run_gsea.py"
+
+def get_gsea_files_by_contrast_and_group(wildcards):
+
+    """
+    Same as get_differential_files_by_contrast_and_groups, but returns
+    rule gsea outputs for every Group1/Group2/Contrast row of a study.
+    """
+
+    method=wildcards.method
+    study=wildcards.study
+    output = []
+
+    for row in ANALYSIS_CONFIG.filter(pl.col("Study")==study).iter_rows(named=True):
+        output.append(f"results/{method}/{study}/{row["Group1"]}-{row["Group2"]}-{row["Contrast"]}/gsea/gsea-results.tsv.gz")
+
+    return output
+
+rule collect_gsea:
+    input:
+        get_gsea_files_by_contrast_and_group
+    output:
+        "results/{method}/{study}/all-gsea-results.tsv.gz"
+    wildcard_constraints:
+        method="|".join(METHODS),
+        study="|".join(STUDIES)
+    script:
+        "src/visualization/collect_gsea_file.py"
+
 def get_differential_files_by_contrast_and_groups(wildcards):
 
     """
@@ -245,98 +304,49 @@ rule git_clone_adex_per_study_and_method:
     shell:
         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
 
-rule combine_results_by_study_for_all_methods:
-    """
-    Read all DE results. Harmonize column names. Add 'method' as a covariates.
-    Concatenate results. Write to output csv.gz file.
-    """
-    input:
-        expand("results/{method}/{{study}}/all-differential-results.csv.gz", method=METHODS)
-    output:
-        "results/combined-visualizations/inputs/{study}-all-methods.csv.gz"
-    conda:
-        "envs/pydeseq2.yml"
-    run:
-        import polars as pl
-        
-        dfs = [pl.read_csv(i).with_columns(
-            File=pl.lit(i)
-        ).with_columns(
-            pl.col("File").str.split("/").list.get(1).alias("method")
-        ) for i in input]
+# rule copy_template:
+#     input:
+#         "results/{method}/{study}/sc-deg-explorer/config/template.json"
+#     output:
+#         "config/adex-examples/{method}-{study}-template.json"
+#     shell:
+#         "cp {input} {output}"
 
-        # rename columns by method
-        for index, df in enumerate(dfs):
-            if df["method"][0] == "limma":
-                dfs[index] = df.rename({
-                    "logFC": "log2FoldChange",
-                    "AveExpr": "baseMean",
-                    "adj.P.Val": "padj"
-                })
-            if df["method"][0] == "edgeR":
-                dfs[index] = df.rename({
-                    "logFC": "log2FoldChange",
-                    "logCPM": "baseMean",
-                    "FDR": "padj"
-                })
+# rule copy_template_atac:
+#     input:
+#         "results/{method}/{study}/sc-deg-explorer/config/template.json"
+#     output:
+#         "config/adex-examples-atac/{method}-{study}-template.json"
+#     wildcard_constraints:
+#         study="|".join(ATAC_STUDIES),
+#         method="|".join(ATAC_METHODS)
+#     shell:
+#         "cp {input} {output}"
 
-        # select columns relevant to data visualization
-        df = pl.concat(dfs, how="diagonal_relaxed").select([
-            "gene",
-            "baseMean",
-            "log2FoldChange",
-            "padj",
-            "group1",
-            "group2",
-            "contrast",
-            "method"
-        ])
+# rule copy_markdowns:
+#     """
+#     These files configure startup message, help page, and covariate descriptions.
+#     """
+#     input:
+#         "results/{method}/{study}/sc-deg-explorer/assets/markdown"
+#     output:
+#         directory("config/adex-examples/{method}-{study}-markdown")
+#     shell:
+#         "cp -rf {input} {output}"
 
-        df.write_csv(output[0], compression="gzip")
-
-rule copy_template:
-    input:
-        "results/{method}/{study}/sc-deg-explorer/config/template.json"
-    output:
-        "config/adex-examples/{method}-{study}-template.json"
-    shell:
-        "cp {input} {output}"
-
-rule copy_template_atac:
-    input:
-        "results/{method}/{study}/sc-deg-explorer/config/template.json"
-    output:
-        "config/adex-examples-atac/{method}-{study}-template.json"
-    wildcard_constraints:
-        study="|".join(ATAC_STUDIES),
-        method="|".join(ATAC_METHODS)
-    shell:
-        "cp {input} {output}"
-
-rule copy_markdowns:
-    """
-    These files configure startup message, help page, and covariate descriptions.
-    """
-    input:
-        "results/{method}/{study}/sc-deg-explorer/assets/markdown"
-    output:
-        directory("config/adex-examples/{method}-{study}-markdown")
-    shell:
-        "cp -rf {input} {output}"
-
-rule copy_markdowns_atac:
-    """
-    These files configure startup message, help page, and covariate descriptions.
-    """
-    input:
-        "results/{method}/{study}/sc-deg-explorer/assets/markdown"
-    output:
-        directory("config/adex-examples-atac/{method}-{study}-markdown")
-    wildcard_constraints:
-        study="|".join(ATAC_STUDIES),
-        method="|".join(ATAC_METHODS)
-    shell:
-        "cp -rf {input} {output}"
+# rule copy_markdowns_atac:
+#     """
+#     These files configure startup message, help page, and covariate descriptions.
+#     """
+#     input:
+#         "results/{method}/{study}/sc-deg-explorer/assets/markdown"
+#     output:
+#         directory("config/adex-examples-atac/{method}-{study}-markdown")
+#     wildcard_constraints:
+#         study="|".join(ATAC_STUDIES),
+#         method="|".join(ATAC_METHODS)
+#     shell:
+#         "cp -rf {input} {output}"
 
 rule rename_rna_results:
     """
