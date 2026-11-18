@@ -101,11 +101,12 @@ formatted_results <- lm_results %>%
     left_join(assays) %>%
     mutate(
         fg = fg,
-        bg = bg
+        bg = bg,
+        gene = olink.assay
     ) %>%
     select(
         fg, bg, 
-        olink.assay, olink.panel, 
+        gene, olink.panel, 
         logfc, pvalue, 
         olink.assay_id, olink.uniprot_id
     )
