@@ -16,6 +16,10 @@ ATAC_STUDIES = ATAC_CONFIG["Study"].to_list()
 TREATMENTS = ["dmso_24","lenalidomide_24","bortezomib_24","dexamethasone_24"]
 CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory", "t_cd4_treg"]
 
+# olink dataset variables
+OLINK_CONFIG = pl.read_csv("config/olink_analysis.csv")
+OLINK_DESIGNS = dict(zip(OLINK_CONFIG["Study"], OLINK_CONFIG["Design"]))
+
 wildcard_constraints:
     study="|".join(STUDIES),
     celltype="|".join(CELLTYPES)
@@ -79,6 +83,21 @@ rule all:
         ],
             method=ATAC_METHODS,
             study=ATAC_CONFIG["Study"].to_list()
+        ),
+
+        # olink results --------------------------------------------------------
+
+        # altra download/input
+        "data/altra_olink/olink_data.csv",
+
+        # altra outputs
+        expand(
+            "results/olink_lm/{olink_study}/{group1}-{group2}-{contrast}/differential.csv",
+            zip,
+            olink_study=OLINK_CONFIG["Study"].to_list(),
+            group1=OLINK_CONFIG["Group1"].to_list(),
+            group2=OLINK_CONFIG["Group2"].to_list(),
+            contrast=OLINK_CONFIG["Contrast"].to_list(),
         ),
 
         # collect configs
@@ -232,6 +251,20 @@ rule collect_atac_differential_files:
         "logs/collect_differential_files/{method}/{study}.log"
     script:
         "src/visualization/collect_differential_file.py"
+
+rule olink_lm:
+    input:
+        "data/{olink_study}/olink_data.csv"
+    output:
+        "results/olink_lm/{olink_study}/{group1}-{group2}-{contrast}/differential.csv"
+    wildcard_constraints:
+        olink_study="altra_olink"
+    params:
+        design = lambda wildcards: OLINK_DESIGNS[wildcards.olink_study]
+    conda:
+        "envs/olink_lm.yml"
+    script:
+        "src/differential/run_olink_lm.R"
 
 rule git_clone_adex_per_study_and_method:
     """
