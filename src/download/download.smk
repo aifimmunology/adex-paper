@@ -88,6 +88,22 @@ rule build_archr_projects:
     script:
         "build_archr_projects.R"
 
+rule build_gene_aliases:
+    output:
+        ".adex-paper/gene-aliases.parquet"
+    conda:
+        "../../envs/mygene.yml"
+    script:
+        "build_gene_aliases.py"
+
+rule download_gene_sets:
+    output:
+        ".adex-paper/gene-sets/MSigDB_Hallmark_2020.gmt"
+    conda:
+        "../../envs/gsea.yaml"
+    script:
+        "download_gene_sets.py"
+
 rule get_altra_olink:
     output:
         "data/altra_olink/olink_data.csv"

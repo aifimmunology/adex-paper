@@ -11,6 +11,22 @@ The pipeline is responsible for the following steps:
 
 Visualization configuration of each analysis was done manually to account for different experimental schemes.
 
+### Hallmark enrichment
+
+Each bulk RNA-Seq differential result is analyzed with GSEApy preranked GSEA
+using the human `MSigDB_Hallmark_2020` library. Genes are ranked by log2 fold
+change (`log2FoldChange` for DESeq2; `logFC` for limma and edgeR), without a
+significance cutoff. Ensembl IDs (including versioned IDs) and Entrez IDs are
+converted to symbols using human records from the gene-alias parquet supplied
+as the GSEA rule's second input. Unmapped or ambiguous identifiers are dropped
+with a warning; existing symbols are retained. Duplicate symbols retain the
+largest absolute fold change, and non-finite ranks are excluded.
+
+GSEA uses 1,000 permutations, seed 42, and gene-set sizes of 15-500 overlapping
+genes. Results are saved as `gsea/gsea-results.tsv.gz` within each contrast's
+results directory. The Hallmark library is downloaded from Enrichr by GSEApy
+and requires network access on the first run.
+
 ## Reproduce the Results
 
 Before running the following section, please install [uv](https://docs.astral.sh/uv/getting-started/installation/).

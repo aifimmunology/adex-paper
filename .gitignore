@@ -1,5 +1,6 @@
 # miscellaneous
 archive
+notes.txt
 
 # pixi environments
 .pixi/*
@@ -23,3 +24,4 @@ data/
 results/
 logs/
 *.gz
+.adex-paper
