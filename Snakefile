@@ -92,13 +92,20 @@ rule all:
 
         # altra outputs
         expand(
-            "results/olink_lm/{olink_study}/{group1}-{group2}-{contrast}/differential.csv",
+            "results/olink_lm/{study}/{group1}-{group2}-{contrast}/differential.csv",
             zip,
-            olink_study=OLINK_CONFIG["Study"].to_list(),
+            study=OLINK_CONFIG["Study"].to_list(),
             group1=OLINK_CONFIG["Group1"].to_list(),
             group2=OLINK_CONFIG["Group2"].to_list(),
             contrast=OLINK_CONFIG["Contrast"].to_list(),
         ),
+
+        # collect altra results
+        expand("results/olink_lm/{study}/all-olink-differential-results.csv.gz", study=OLINK_CONFIG["Study"].to_list()),
+
+        # rename differential results files
+        expand("results/{method}/{study}/{method}-{study}-all-differential-results.csv.gz", method=METHODS, study=STUDIES),
+        expand("results/{method}/{study}/{method}-{study}-all-atac-differential-results.csv.gz", method=ATAC_METHODS, study=ATAC_STUDIES),
 
         # collect configs
         expand([
@@ -109,10 +116,6 @@ rule all:
             "config/adex-examples-atac/{method}-{study}-template.json",
             "config/adex-examples-atac/{method}-{study}-markdown",
         ], method=ATAC_METHODS, study=ATAC_CONFIG["Study"].to_list()),
-
-        # rename differential results files
-        expand("results/{method}/{study}/{method}-{study}-all-differential-results.csv.gz", method=METHODS, study=STUDIES),
-        expand("results/{method}/{study}/{method}-{study}-all-atac-differential-results.csv.gz", method=ATAC_METHODS, study=ATAC_STUDIES),
 
 include: "src/download/download.smk"
 
@@ -254,17 +257,40 @@ rule collect_atac_differential_files:
 
 rule olink_lm:
     input:
-        "data/{olink_study}/olink_data.csv"
+        "data/{study}/olink_data.csv"
     output:
-        "results/olink_lm/{olink_study}/{group1}-{group2}-{contrast}/differential.csv"
+        "results/olink_lm/{study}/{group1}-{group2}-{contrast}/differential.csv"
     wildcard_constraints:
-        olink_study="altra_olink"
+        study="altra_olink"
     params:
-        design = lambda wildcards: OLINK_DESIGNS[wildcards.olink_study]
+        design = lambda wildcards: OLINK_DESIGNS[wildcards.study]
     conda:
         "envs/olink_lm.yml"
     script:
         "src/differential/run_olink_lm.R"
+
+def get_olink_differential_files_by_contrast_and_groups(wildcards):
+    rows = OLINK_CONFIG.filter(pl.col("Study") == wildcards.study)
+    return expand(
+        "results/olink_lm/{study}/{group1}-{group2}-{contrast}/differential.csv",
+        zip,
+        study=rows["Study"].to_list(),
+        group1=rows["Group1"].to_list(),
+        group2=rows["Group2"].to_list(),
+        contrast=rows["Contrast"].to_list(),
+    )
+
+rule collect_olink_differential_files:
+    input:
+        get_olink_differential_files_by_contrast_and_groups
+    output:
+        "results/olink_lm/{study}/all-olink-differential-results.csv.gz"
+    wildcard_constraints:
+        study="|".join(OLINK_CONFIG["Study"].unique().to_list())
+    conda:
+        "envs/pydeseq2.yml"
+    script:
+        "src/visualization/collect_differential_file.py"
 
 rule git_clone_adex_per_study_and_method:
     """
