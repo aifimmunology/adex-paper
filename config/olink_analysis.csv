@@ -1,0 +1,4 @@
+Study,Design,Contrast,Group1,Group2
+altra_olink,olink.NPX_norm ~ subject.diseaseGroup + sample.subjectAgeAtDraw + subject.biologicalSex + am.bmi,subject.diseaseGroup,ACPA+ At risk (ARI),Control (HC1)
+altra_olink,olink.NPX_norm ~ subject.diseaseGroup + sample.subjectAgeAtDraw + subject.biologicalSex + am.bmi,subject.diseaseGroup,ACPA+ Early RA (ERA),Control (HC1)
+altra_olink,olink.NPX_norm ~ subject.diseaseGroup + sample.subjectAgeAtDraw + subject.biologicalSex + am.bmi,subject.diseaseGroup,ACPA+ Early RA (ERA),ACPA+ At risk (ARI)
