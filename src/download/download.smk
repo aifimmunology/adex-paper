@@ -103,3 +103,12 @@ rule download_gene_sets:
         "../../envs/gsea.yaml"
     script:
         "download_gene_sets.py"
+
+rule get_altra_olink:
+    output:
+        "data/altra_olink/olink_data.csv"
+    shell:
+        """
+        wget -O - https://allenimmunology.org/public/publication/download/087fd400-b36a-4e89-b771-cfb92f74b43f/filesets/685e7946-fbc2-489e-b63b-a3f0f94544c4/aifi_altra_sound-life_olink.csv \
+        | awk -F, 'NR==1 || $NF==0' > {output[0]}
+        """
