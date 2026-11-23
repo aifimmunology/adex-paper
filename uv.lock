@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "adex-examples"
+name = "adex-paper"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
