@@ -65,22 +65,6 @@
                             "CellType"
                         ]
                     }
-                },
-                
-                    
- "results/deg/adjp.parquet",
-                    
- "results/deg/log2fc.parquet",
-                    
- "results/deg/t-adjp.parquet",
-                    
- "results/deg/t-log2fc.parquet",
-                    
- "results/deg/meta.parquet",
-                    
- "results/deg/means.parquet",
-                    
- "results/deg/summaries.parquet"
                 }
             }
         }
