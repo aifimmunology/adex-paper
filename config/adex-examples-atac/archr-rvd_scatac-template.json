@@ -11,8 +11,9 @@
             "covariate_help": "assets/markdown/covariate-help.md"
         }
     },
-    "sc-deg-explorer": {
+    "adex": {
         "experiment": {
+            "species": "human",
             "_comment": "What are the independent variables in your experiment? These must match column names.",
             "covariates": [
                 "group1",
@@ -64,15 +65,6 @@
                             "CellType"
                         ]
                     }
-                },
-                "files": {
-                    "adjp": ".adex/deg/adjp.parquet",
-                    "log2fc": ".adex/deg/log2fc.parquet",
-                    "t_adjp": ".adex/deg/t-adjp.parquet",
-                    "t_log2fc": ".adex/deg/t-log2fc.parquet",
-                    "meta": ".adex/deg/meta.parquet",
-                    "means": ".adex/deg/means.parquet",
-                    "summaries": ".adex/deg/summaries.parquet"
                 }
             }
         }
