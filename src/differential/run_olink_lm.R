@@ -98,7 +98,7 @@ lm_results <- map2(
     as.data.frame()
 
 # Perform multiple hypothesis correction
-lm_results$adjP <- p.adjust(lm_results[[`Pr(>|t|)`]], method = "fdr"))
+lm_results$adjP <- p.adjust(lm_results[["Pr(>|t|)"]], method = "fdr")
 
 # add assay metadata, fg and bg, and order columns
 formatted_results <- lm_results %>%
