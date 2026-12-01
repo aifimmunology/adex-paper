@@ -97,6 +97,9 @@ lm_results <- map2(
     bind_rows() %>%
     as.data.frame()
 
+# Perform multiple hypothesis correction
+lm_results$adjP <- p.adjust(lm_results[[`Pr(>|t|)`]], method = "fdr"))
+
 # add assay metadata, fg and bg, and order columns
 formatted_results <- lm_results %>%
     left_join(assays) %>%
@@ -108,7 +111,7 @@ formatted_results <- lm_results %>%
     select(one_of(
         "fg", "bg", 
         "gene", "olink.panel", 
-        "Estimate", "Pr(>|t|)", "mean",
+        "Estimate", "Pr(>|t|)", "adjP", "mean",
         "olink.assay_id", "olink.uniprot_id"
     ))
 
