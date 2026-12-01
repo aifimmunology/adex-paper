@@ -1,0 +1,24 @@
+name: adex
+channels:
+  - defaults
+  - conda-forge
+  - bioconda
+  - conda-pypi
+dependencies:
+  - tqdm=4.70.1
+  - gseapy=1.3.2
+  - dash-iconify=0.1.2
+  - jsonschema=4.26.0
+  - polars=2.1.0
+  - numpy=2.0.0
+  - dash-bootstrap-components=2.0.4
+  - mygene=3.2.2
+  - lxml=6.1.3
+  - dash-ag-grid=35.3.0
+  - flask-compress=1.26
+  - brotli=1.2.1
+  - backports.zstd=1.8.0
+  - pip
+  - pip:
+      - dash[compress]==3.1.0
+      - adex==0.2.3

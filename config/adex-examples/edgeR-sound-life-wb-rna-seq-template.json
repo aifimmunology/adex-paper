@@ -29,7 +29,8 @@
             "default_gene": "TSPAN6"
         },
         "preprocess": {
-            "deseq2": {
+            "outdir": ".adex",
+            "differential": {
                 "file": "../all-differential-results.csv.gz",
                 "no-means": false,
                 "adjp_cutoff": 0.05,
@@ -47,7 +48,7 @@
             }
         },
         "data": {
-            "deseq2": {
+            "differential": {
                 "specifications": {
                     "data_type": "deg",
                     "file_type": "parquet",

@@ -1,0 +1,72 @@
+{
+    "app": {
+        "app_title": " Systemic Inflammation in At-Risk Individuals Advancing to Clinical Rheumatoid Arthritis ",
+        "institute_link": "https://alleninstitute.org/division/immunology",
+        "study_overview_link": "https://alleninstitute.org/division/immunology/",
+        "modules": {
+            "help_page_content": "assets/markdown/help_page.md",
+            "startup_modal_content": "assets/markdown/startup_modal.md",
+            "schema": "tests/schema.json",
+            "gene_panel": true,
+            "covariate_help": "assets/markdown/covariate-help.md"
+        }
+    },
+    "adex": {
+        "experiment": {
+            "species": "human",
+            "_comment": "What are the independent variables in your experiment? These must match column names.",
+            "covariates": [
+                "fg",
+                "bg",
+                "olink.panel"
+            ],
+            "default_features": {
+                "_comment": "Define the default value of dropdowns for each covariate. These values come from the input DE CSV file, and should represent a valid combination of conditions.",
+                "fg": "Control (HC1)",
+                "bg": "ACPA+ At risk (ARI)",
+                "olink.panel": "Cardiometabolic"
+            },
+            "default_gene": "NPPB"
+        },
+        "preprocess": {
+            "outdir": ".adex",
+            "differential": {
+                "file": "../all-olink-differential-results.csv.gz",
+                "columns": {
+                    "_comment": "Please point the program to specific columns in your input CSV file. If no means data, then use value null",
+                    "gene_col": "gene",
+                    "padj_col": "pvalue",
+                    "lfc_col": "logfc",
+                    "mean_col": null
+                },
+                "adjp_cutoff": 0.05,
+                "cell_type_annotation": {
+                    "_comment": "[file] is either a path to a csv file or empty string",
+                    "file": ""
+                }
+            }
+        },
+        "data": {
+            "differential": {
+                "specifications": {
+                    "data_type": "deg",
+                    "file_type": "parquet",
+                    "ma_plot": false,
+                    "deg_by_covariates": true,
+                    "summaries_plot": {
+                        "make": false,
+                        "_comment": "This figure must be accompanied by a cell_type_annotation file!",
+                        "const_covariates": [
+                            "Zone1",
+                            "Zone2",
+                            "Disease"
+                        ],
+                        "vary_covariate": [
+                            "CellType"
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
