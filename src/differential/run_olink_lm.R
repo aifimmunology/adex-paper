@@ -70,16 +70,17 @@ olink_feature_lm <- function(
         filter(variable == result_variable) %>%
         select(Estimate, 
               `Pr(>|t|)`)
-
+    
     res <- data.frame(
         olink.panel_id = sub(".+__","",assay_id),
         olink.assay_id = sub("__.+","",assay_id),
-        logfc = fitSummary$Estimate,
-        pvalue = fitSummary$`Pr(>|t|)`
+        Estimate = fitSummary$Estimate,
+        `Pr(>|t|)` = fitSummary$`Pr(>|t|)`,
+        mean = 2^mean(df$olink.NPX_norm),
+        check.names = FALSE
     )
     
-    return(res)
-    
+    return(res)    
 }
 
 # application of lm test to each feature
@@ -96,6 +97,9 @@ lm_results <- map2(
     bind_rows() %>%
     as.data.frame()
 
+# Perform multiple hypothesis correction
+lm_results$adjP <- p.adjust(lm_results[["Pr(>|t|)"]], method = "fdr")
+
 # add assay metadata, fg and bg, and order columns
 formatted_results <- lm_results %>%
     left_join(assays) %>%
@@ -104,12 +108,12 @@ formatted_results <- lm_results %>%
         bg = bg,
         gene = olink.assay
     ) %>%
-    select(
-        fg, bg, 
-        gene, olink.panel, 
-        logfc, pvalue, 
-        olink.assay_id, olink.uniprot_id
-    )
+    select(one_of(
+        "fg", "bg", 
+        "gene", "olink.panel", 
+        "Estimate", "Pr(>|t|)", "adjP", "mean",
+        "olink.assay_id", "olink.uniprot_id"
+    ))
 
 write.csv(
     formatted_results, 
