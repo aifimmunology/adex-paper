@@ -70,16 +70,17 @@ olink_feature_lm <- function(
         filter(variable == result_variable) %>%
         select(Estimate, 
               `Pr(>|t|)`)
-
+    
     res <- data.frame(
         olink.panel_id = sub(".+__","",assay_id),
         olink.assay_id = sub("__.+","",assay_id),
-        logfc = fitSummary$Estimate,
-        pvalue = fitSummary$`Pr(>|t|)`
+        Estimate = fitSummary$Estimate,
+        `Pr(>|t|)` = fitSummary$`Pr(>|t|)`,
+        mean = 2^mean(df$olink.NPX_norm),
+        check.names = FALSE
     )
     
-    return(res)
-    
+    return(res)    
 }
 
 # application of lm test to each feature
@@ -104,12 +105,12 @@ formatted_results <- lm_results %>%
         bg = bg,
         gene = olink.assay
     ) %>%
-    select(
-        fg, bg, 
-        gene, olink.panel, 
-        logfc, pvalue, 
-        olink.assay_id, olink.uniprot_id
-    )
+    select(one_of(
+        "fg", "bg", 
+        "gene", "olink.panel", 
+        "Estimate", "Pr(>|t|)", "mean",
+        "olink.assay_id", "olink.uniprot_id"
+    ))
 
 write.csv(
     formatted_results, 
