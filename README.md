@@ -74,6 +74,44 @@ The following datasets were used in this analysis:
 | scATAC       | ~treatment + celltype                      | ArchR                  | T-Cell RVD                            | Link |
 | Olink        | ~diseaseGroup + age + sex + BMI            | Olink linear model     | Rheumatoid Arthritis                  | Link |
 
+## Expected outputs
+
+The rules adex_rna and adex_olink generate one folder per project (1 dataset + 1 DE method). Once these folders are established,
+navigate to each folder and run `adex-app` to start the application (make sure adex is installed in the local environment).
+
+```
+results/adex
+├── deseq2-airway
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+├── deseq2-sound-life-wb-rna-seq
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+├── edgeR-airway
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+├── edgeR-sound-life-wb-rna-seq
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+├── limma-airway
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+├── limma-sound-life-wb-rna-seq
+│   ├── all-differential-results.csv.gz
+│   ├── assets
+│   └── template.json
+└── olink_lm-altra_olink
+    ├── all-olink-differential-results.csv.gz
+    ├── assets
+    └── template.json
+```
+
+
 ## Workflow
 
 ![](rulegraph.svg)
