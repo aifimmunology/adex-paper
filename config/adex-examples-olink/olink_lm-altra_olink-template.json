@@ -35,9 +35,9 @@
                 "columns": {
                     "_comment": "Please point the program to specific columns in your input CSV file. If no means data, then use value null",
                     "gene_col": "gene",
-                    "padj_col": "pvalue",
-                    "lfc_col": "logfc",
-                    "mean_col": null
+                    "padj_col": "adjP",
+                    "lfc_col": "Estimate",
+                    "mean_col": "mean"
                 },
                 "adjp_cutoff": 0.05,
                 "cell_type_annotation": {
@@ -51,7 +51,7 @@
                 "specifications": {
                     "data_type": "deg",
                     "file_type": "parquet",
-                    "ma_plot": false,
+                    "ma_plot": true,
                     "deg_by_covariates": true,
                     "summaries_plot": {
                         "make": false,
