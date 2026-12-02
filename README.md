@@ -49,6 +49,10 @@ uv run snakemake --cores 8 --use-conda --resources combine_scatac_lock=1
 
 The analysis of bulk RNA-Seq datasets using airway and Sound Life Whole-Blood perturbation projects typically take less than 10 minutes, but expect 1-2 hours for the scATAC portion of the pipeline due to data volume.
 
+HiSE deployment directories under `results/hise/` are tracked as Snakemake
+directory outputs. Snakemake removes a deployment directory before rerunning
+its rule, so save any local changes in that directory elsewhere first.
+
 ## About the Datasets
 
 The following datasets were used in this analysis:

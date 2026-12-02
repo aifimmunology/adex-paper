@@ -20,6 +20,8 @@ CELLTYPES = ["t_cd4_naive", "t_cd4_cm", "t_cd8_naive", "t_cd4_em", "t_cd8_memory
 OLINK_CONFIG = pl.read_csv("config/olink_analysis.csv")
 OLINK_DESIGNS = dict(zip(OLINK_CONFIG["Study"], OLINK_CONFIG["Design"]))
 
+ADEX_GITHUB="git@github.com:aifimmunology/adex.git"
+
 wildcard_constraints:
     study="|".join(STUDIES + ATAC_STUDIES),
     celltype="|".join(CELLTYPES),
@@ -47,10 +49,7 @@ rule all:
         ),
 
         # collate differential results into one file per DE method
-        expand([
-            "results/{method}/{study}/all-differential-results.csv.gz",
-            # "results/{method}/{study}/sc-deg-explorer"
-        ],
+        expand("results/{method}/{study}/all-differential-results.csv.gz",
             method=METHODS,
             study=STUDIES
         ),
@@ -94,10 +93,7 @@ rule all:
         # ),
 
         # # collect atac differential results
-        # expand([
-        #     "results/{method}/{study}/all-atac-differential-results.csv.gz",
-        #     "results/{method}/{study}/sc-deg-explorer"
-        # ],
+        # expand("results/{method}/{study}/all-atac-differential-results.csv.gz",
         #     method=ATAC_METHODS,
         #     study=ATAC_CONFIG["Study"].to_list()
         # ),
@@ -124,19 +120,13 @@ rule all:
         expand("results/{method}/{study}/{method}-{study}-all-differential-results.csv.gz", method=METHODS, study=STUDIES),
         # expand("results/{method}/{study}/{method}-{study}-all-atac-differential-results.csv.gz", method=ATAC_METHODS, study=ATAC_STUDIES),
 
-        # collect configs
-        expand([
-            "config/adex-examples/{method}-{study}-template.json",
-            "config/adex-examples/{method}-{study}-markdown",
-        ], method=METHODS, study=STUDIES),
-        # expand([
-        #     "config/adex-examples-atac/{method}-{study}-template.json",
-        #     "config/adex-examples-atac/{method}-{study}-markdown",
-        # ], method=ATAC_METHODS, study=ATAC_CONFIG["Study"].to_list()),
-
         # adex ----------------------------------------------------------------
         expand("results/adex/{method}-{study}/.adex/differential/meta.parquet", method=METHODS, study=STUDIES),
-        expand("results/adex/olink_lm-{study}/.adex/differential/meta.parquet", study=OLINK_CONFIG["Study"].unique().to_list())
+        expand("results/adex/olink_lm-{study}/.adex/differential/meta.parquet", study=OLINK_CONFIG["Study"].unique().to_list()),
+
+        # hise deployment -----------------------------------------------------
+        expand("results/hise/{method}-{study}", method=METHODS, study=STUDIES),
+        expand("results/hise/olink_lm-{study}", study=["altra_olink"]),
 
 include: "src/download/download.smk"
 
@@ -355,18 +345,6 @@ rule collect_olink_differential_files:
     script:
         "src/visualization/collect_differential_file.py"
 
-# rule git_clone_adex_per_study_and_method:
-#     """
-#     Manually configure the config/template.json for each of these outputs,
-#     then preprocess and run the app.
-#     """
-#     output:
-#         directory("results/{method}/{study}/sc-deg-explorer")
-#     wildcard_constraints:
-#         study="|".join(STUDIES + ATAC_CONFIG["Study"].unique().to_list())
-#     shell:
-#         "git clone --recurse-submodules git@github.com:aifimmunology/sc-deg-explorer.git {output}"
-
 rule rename_rna_results:
     """
     Make differential results filenames unique.
@@ -437,3 +415,60 @@ rule adex_olink:
         "jq --arg file 'all-olink-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
         "cd {params.outdir}; "
         "adex-preprocess --config template.json"
+
+rule hise_deploy_rna:
+    """
+    After rule completion, cd into folder and run 'uv run src/deploy.py'
+    """
+    input:
+        template = "config/adex-examples/{method}-{study}-template.json",
+        results = "results/{method}/{study}/all-differential-results.csv.gz",
+        covariate_help = "config/adex-examples/{method}-{study}-markdown/covariate-help.md",
+        help_page = "config/adex-examples/{method}-{study}-markdown/help_page.md",
+        startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md"
+    output:
+        directory("results/hise/{method}-{study}")
+    params:
+        outdir = "results/hise/{method}-{study}",
+        adex_github = ADEX_GITHUB
+    conda:
+        "envs/adex.yml"
+    shell:
+        "git clone {params.adex_github} {params.outdir}; "
+        "mkdir -p {params.outdir}/assets/markdown; "
+        "cp {input.results} {params.outdir}; "
+        "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
+        "cp {input.template} {params.outdir}/template.json; "
+        "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
+        "cd {params.outdir}; "
+        "adex-preprocess --config template.json; "
+        "test -f README.md || {{ echo 'Missing cloned README.md' >&2; exit 1; }}; "
+        "test -f .adex/differential/meta.parquet || {{ echo 'Missing preprocessed differential metadata' >&2; exit 1; }}"
+
+rule hise_deploy_olink:
+    input:
+        template = "config/adex-examples-olink/olink_lm-{study}-template.json",
+        results = "results/olink_lm/{study}/all-olink-differential-results.csv.gz",
+        covariate_help = "config/adex-examples-olink/olink_lm-{study}-markdown/covariate-help.md",
+        help_page = "config/adex-examples-olink/olink_lm-{study}-markdown/help_page.md",
+        startup_modal = "config/adex-examples-olink/olink_lm-{study}-markdown/startup_modal.md"
+    output:
+        directory("results/hise/olink_lm-{study}")
+    wildcard_constraints:
+        study="|".join(OLINK_CONFIG["Study"].unique().to_list())
+    params:
+        outdir = "results/hise/olink_lm-{study}",
+        adex_github = ADEX_GITHUB
+    conda:
+        "envs/adex.yml"
+    shell:
+        "git clone {params.adex_github} {params.outdir}; "
+        "mkdir -p {params.outdir}/assets/markdown; "
+        "cp {input.results} {params.outdir}; "
+        "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
+        "cp {input.template} {params.outdir}/template.json; "
+        "jq --arg file 'all-olink-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
+        "cd {params.outdir}; "
+        "adex-preprocess --config template.json; "
+        "test -f README.md || {{ echo 'Missing cloned README.md' >&2; exit 1; }}; "
+        "test -f .adex/differential/meta.parquet || {{ echo 'Missing preprocessed differential metadata' >&2; exit 1; }}"
