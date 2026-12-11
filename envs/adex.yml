@@ -21,4 +21,4 @@ dependencies:
   - pip
   - pip:
       - dash[compress]==3.1.0
-      - adex==0.2.3
+      - adex==0.2.4
