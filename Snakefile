@@ -206,7 +206,7 @@ def get_gsea_files_by_contrast_and_group(wildcards):
     output = []
 
     for row in ANALYSIS_CONFIG.filter(pl.col("Study")==study).iter_rows(named=True):
-        output.append(f"results/{method}/{study}/{row["Group1"]}-{row["Group2"]}-{row["Contrast"]}/gsea/gsea-results.tsv.gz")
+        output.append(f"results/{method}/{study}/{row['Group1']}-{row['Group2']}-{row['Contrast']}/gsea/gsea-results.tsv.gz")
 
     return output
 
@@ -241,7 +241,7 @@ def get_differential_files_by_contrast_and_groups(wildcards):
     output = []
 
     for row in ANALYSIS_CONFIG.filter(pl.col("Study")==study).iter_rows(named=True):
-        output.append(f"results/{method}/{study}/{row["Group1"]}-{row["Group2"]}-{row["Contrast"]}/differential.csv.gz")
+        output.append(f"results/{method}/{study}/{row['Group1']}-{row['Group2']}-{row['Contrast']}/differential.csv.gz")
 
     return output
 
@@ -454,7 +454,7 @@ rule hise_deploy_rna:
 rule hise_deploy_olink:
     input:
         template = "config/adex-examples-olink/olink_lm-{study}-template.json",
-        hise = "config/adex-examples/olink_lm-{study}-hise.json",
+        hise = "config/adex-examples-olink/olink_lm-{study}-hise.json",
         results = "results/olink_lm/{study}/all-olink-differential-results.csv.gz",
         covariate_help = "config/adex-examples-olink/olink_lm-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples-olink/olink_lm-{study}-markdown/help_page.md",
