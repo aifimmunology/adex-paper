@@ -376,7 +376,8 @@ rule adex_rna:
         results = "results/{method}/{study}/all-differential-results.csv.gz",
         covariate_help = "config/adex-examples/{method}-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples/{method}-{study}-markdown/help_page.md",
-        startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md"
+        startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md",
+        gsea = "results/{method}/{study}/all-gsea-results.tsv.gz"
     output:
         "results/adex/{method}-{study}/.adex/differential/meta.parquet"
     params:
@@ -386,6 +387,7 @@ rule adex_rna:
     shell:
         "mkdir -p {params.outdir}/assets/markdown; "
         "cp {input.results} {params.outdir}; "
+        "cp {input.gsea} {params.outdir}; "
         "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
         "cp {input.template} {params.outdir}/template.json; "
         "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
@@ -425,7 +427,8 @@ rule hise_deploy_rna:
         results = "results/{method}/{study}/all-differential-results.csv.gz",
         covariate_help = "config/adex-examples/{method}-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples/{method}-{study}-markdown/help_page.md",
-        startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md"
+        startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md",
+        gsea = "results/{method}/{study}/all-gsea-results.tsv.gz"
     output:
         directory("results/hise/{method}-{study}")
     params:
@@ -437,6 +440,7 @@ rule hise_deploy_rna:
         "git clone {params.adex_github} {params.outdir}; "
         "mkdir -p {params.outdir}/assets/markdown; "
         "cp {input.results} {params.outdir}; "
+        "cp {input.gsea} {params.outdir}; "
         "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
         "cp {input.template} {params.outdir}/template.json; "
         "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "

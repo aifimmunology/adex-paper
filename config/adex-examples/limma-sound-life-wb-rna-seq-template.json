@@ -45,6 +45,19 @@
                     "lfc_col": "logFC",
                     "mean_col": "AveExpr"
                 }
+            },
+            "enrichment": {
+                "file": "all-gsea-results.tsv.gz",
+                "analysis_type": "gsea",
+                "adjp_cutoff": 0.25,
+                "nes_cutoff": 0.0,
+                "columns": {
+                    "padj_col": "FDR q-val",
+                    "es_col": "NES",
+                    "pathway_col": "Term",
+                    "source_col": "Source",
+                    "leading_edge_col": "Lead_genes"
+                }
             }
         },
         "data": {
