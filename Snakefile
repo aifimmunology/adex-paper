@@ -424,11 +424,12 @@ rule hise_deploy_rna:
     """
     input:
         template = "config/adex-examples/{method}-{study}-template.json",
+        hise = "config/adex-examples/{method}-{study}-hise.json",
         results = "results/{method}/{study}/all-differential-results.csv.gz",
         covariate_help = "config/adex-examples/{method}-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples/{method}-{study}-markdown/help_page.md",
         startup_modal = "config/adex-examples/{method}-{study}-markdown/startup_modal.md",
-        gsea = "results/{method}/{study}/all-gsea-results.tsv.gz"
+        gsea = "results/{method}/{study}/all-gsea-results.tsv.gz",
     output:
         directory("results/hise/{method}-{study}")
     params:
@@ -443,6 +444,7 @@ rule hise_deploy_rna:
         "cp {input.gsea} {params.outdir}; "
         "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
         "cp {input.template} {params.outdir}/template.json; "
+        "cp {input.hise} {params.outdir}/config/hise.json; "
         "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
         "cd {params.outdir}; "
         "adex-preprocess --config template.json; "
@@ -452,6 +454,7 @@ rule hise_deploy_rna:
 rule hise_deploy_olink:
     input:
         template = "config/adex-examples-olink/olink_lm-{study}-template.json",
+        hise = "config/adex-examples/olink_lm-{study}-hise.json",
         results = "results/olink_lm/{study}/all-olink-differential-results.csv.gz",
         covariate_help = "config/adex-examples-olink/olink_lm-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples-olink/olink_lm-{study}-markdown/help_page.md",
@@ -471,6 +474,7 @@ rule hise_deploy_olink:
         "cp {input.results} {params.outdir}; "
         "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
         "cp {input.template} {params.outdir}/template.json; "
+        "cp {input.hise} {params.outdir}/config/hise.json; "
         "jq --arg file 'all-olink-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
         "cd {params.outdir}; "
         "adex-preprocess --config template.json; "
