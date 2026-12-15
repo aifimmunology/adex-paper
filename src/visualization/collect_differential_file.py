@@ -1,7 +1,13 @@
 import polars as pl
 
-# Load each file into a list of dataframes
-dfs = [pl.scan_csv(f, null_values="NA") for f in snakemake.input]
+dfs = []
+for f in snakemake.input:
+    df = pl.scan_csv(f, null_values="NA")
+    if not df.head(1).collect().is_empty():
+        dfs.append(df)
+
+if not dfs:
+    raise ValueError("No differential results contain rows.")
 
 # Concatenate vertically (stack rows)
 df = pl.concat(dfs).collect()
