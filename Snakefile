@@ -68,35 +68,35 @@ rule all:
 
         # atac results --------------------------------------------------------
 
-        # # rvd dataset download
-        # expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
-        # expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
-        # expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES),
+        # rvd dataset download
+        expand("data/rvd_scatac/filtered/{celltype}_metadata.csv", celltype = CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz", celltype=CELLTYPES),
+        expand("data/rvd_scatac/filtered/{celltype}_fragments.tsv.gz.tbi", celltype=CELLTYPES),
 
-        # # rvd snapatac input
-        # expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype=CELLTYPES),
+        # rvd snapatac input
+        expand("data/rvd_scatac/snapatac/{celltype}_snap.h5ad", celltype=CELLTYPES),
 
-        # # rvd archr input
-        # expand("data/rvd_scatac/archr/{celltype}_ArchR", celltype = CELLTYPES),
+        # rvd archr input
+        expand("data/rvd_scatac/archr/{celltype}_ArchR", celltype = CELLTYPES),
 
-        # # snapatac outputs
-        # expand([
-        #     "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
-        #     "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
-        # ],
-        #     method=ATAC_METHODS,
-        #     scatac_study=ATAC_STUDIES,
-        #     celltype=CELLTYPES,
-        #     group1=ATAC_CONFIG["Group1"].to_list(),
-        #     group2=ATAC_CONFIG["Group2"].to_list(),
-        #     contrast=ATAC_CONFIG["Contrast"].to_list()
-        # ),
+        # snapatac outputs
+        expand([
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/differential.csv",
+            "results/{method}/{scatac_study}/{celltype}-{group1}-{group2}-{contrast}/plotMA.pdf"
+        ],
+            method=ATAC_METHODS,
+            scatac_study=ATAC_STUDIES,
+            celltype=CELLTYPES,
+            group1=ATAC_CONFIG["Group1"].to_list(),
+            group2=ATAC_CONFIG["Group2"].to_list(),
+            contrast=ATAC_CONFIG["Contrast"].to_list()
+        ),
 
-        # # collect atac differential results
-        # expand("results/{method}/{study}/all-atac-differential-results.csv.gz",
-        #     method=ATAC_METHODS,
-        #     study=ATAC_CONFIG["Study"].to_list()
-        # ),
+        # collect atac differential results
+        expand("results/{method}/{study}/all-atac-differential-results.csv.gz",
+            method=ATAC_METHODS,
+            study=ATAC_CONFIG["Study"].to_list()
+        ),
 
         # olink results --------------------------------------------------------
 
@@ -123,10 +123,12 @@ rule all:
         # adex ----------------------------------------------------------------
         expand("results/adex/{method}-{study}/.adex/differential/meta.parquet", method=METHODS, study=STUDIES),
         expand("results/adex/olink_lm-{study}/.adex/differential/meta.parquet", study=OLINK_CONFIG["Study"].unique().to_list()),
+        expand("results/adex/{method}-{study}/.adex/differential/meta.parquet", method=ATAC_METHODS, study=ATAC_STUDIES),
 
         # hise deployment -----------------------------------------------------
         expand("results/hise/{method}-{study}", method=METHODS, study=STUDIES),
         expand("results/hise/olink_lm-{study}", study=["altra_olink"]),
+        expand("results/hise/{method}-{study}", method=ATAC_METHODS, study=ATAC_STUDIES)
 
 include: "src/download/download.smk"
 
@@ -418,6 +420,31 @@ rule adex_olink:
         "cd {params.outdir}; "
         "adex-preprocess --config template.json"
 
+rule adex_atac:
+    input:
+        template = "config/adex-examples-atac/{method}-{study}-template.json",
+        results = "results/{method}/{study}/all-atac-differential-results.csv.gz",
+        covariate_help = "config/adex-examples-atac/{method}-{study}-markdown/covariate-help.md",
+        help_page = "config/adex-examples-atac/{method}-{study}-markdown/help_page.md",
+        startup_modal = "config/adex-examples-atac/{method}-{study}-markdown/startup_modal.md"
+    output:
+        "results/adex/{method}-{study}/.adex/differential/meta.parquet"
+    wildcard_constraints:
+        method="|".join(ATAC_METHODS),
+        study="|".join(ATAC_STUDIES)
+    params:
+        outdir = "results/adex/{method}-{study}"
+    conda:
+        "envs/adex.yml"
+    shell:
+        "mkdir -p {params.outdir}/assets/markdown; "
+        "cp {input.results} {params.outdir}; "
+        "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
+        "cp {input.template} {params.outdir}/template.json; "
+        "jq --arg file 'all-atac-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
+        "cd {params.outdir}; "
+        "adex-preprocess --config template.json"
+
 rule hise_deploy_rna:
     """
     After rule completion, cd into folder and run 'uv run src/deploy.py'
@@ -476,6 +503,35 @@ rule hise_deploy_olink:
         "cp {input.template} {params.outdir}/template.json; "
         "cp {input.hise} {params.outdir}/config/hise.json; "
         "jq --arg file 'all-olink-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
+        "cd {params.outdir}; "
+        "adex-preprocess --config template.json; "
+        "test -f README.md || {{ echo 'Missing cloned README.md' >&2; exit 1; }}; "
+        "test -f .adex/differential/meta.parquet || {{ echo 'Missing preprocessed differential metadata' >&2; exit 1; }}"
+
+rule hise_deploy_atac:
+    input:
+        template = "config/adex-examples-atac/{method}-{study}-template.json",
+        hise = "config/adex-examples-atac/{method}-{study}-hise.json",
+        results = "results/{method}/{study}/all-differential-results.csv.gz",
+        covariate_help = "config/adex-examples-atac/{method}-{study}-markdown/covariate-help.md",
+        help_page = "config/adex-examples-atac/{method}-{study}-markdown/help_page.md",
+        startup_modal = "config/adex-examples-atac/{method}-{study}-markdown/startup_modal.md",
+    output:
+        directory("results/hise/{method}-{study}")
+    params:
+        outdir = "results/hise/{method}-{study}",
+        adex_github = ADEX_GITHUB
+    conda:
+        "envs/adex.yml"
+    shell:
+        "git clone {params.adex_github} {params.outdir}; "
+        "mkdir -p {params.outdir}/assets/markdown; "
+        "cp {input.results} {params.outdir}; "
+        "cp {input.gsea} {params.outdir}; "
+        "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
+        "cp {input.template} {params.outdir}/template.json; "
+        "cp {input.hise} {params.outdir}/config/hise.json; "
+        "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
         "cd {params.outdir}; "
         "adex-preprocess --config template.json; "
         "test -f README.md || {{ echo 'Missing cloned README.md' >&2; exit 1; }}; "
