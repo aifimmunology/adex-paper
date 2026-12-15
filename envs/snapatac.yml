@@ -8,4 +8,5 @@ dependencies:
   - pysam=0.24.1
   - python=3.12
   - snapatac2=2.10.0
+  - scikit-learn=1.7
 prefix: /opt/conda/envs/snapatac
