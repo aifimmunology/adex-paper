@@ -512,7 +512,7 @@ rule hise_deploy_atac:
     input:
         template = "config/adex-examples-atac/{method}-{study}-template.json",
         hise = "config/adex-examples-atac/{method}-{study}-hise.json",
-        results = "results/{method}/{study}/all-differential-results.csv.gz",
+        results = "results/{method}/{study}/all-atac-differential-results.csv.gz",
         covariate_help = "config/adex-examples-atac/{method}-{study}-markdown/covariate-help.md",
         help_page = "config/adex-examples-atac/{method}-{study}-markdown/help_page.md",
         startup_modal = "config/adex-examples-atac/{method}-{study}-markdown/startup_modal.md",
@@ -527,11 +527,10 @@ rule hise_deploy_atac:
         "git clone {params.adex_github} {params.outdir}; "
         "mkdir -p {params.outdir}/assets/markdown; "
         "cp {input.results} {params.outdir}; "
-        "cp {input.gsea} {params.outdir}; "
         "cp {input.covariate_help} {input.help_page} {input.startup_modal} {params.outdir}/assets/markdown; "
         "cp {input.template} {params.outdir}/template.json; "
         "cp {input.hise} {params.outdir}/config/hise.json; "
-        "jq --arg file 'all-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
+        "jq --arg file 'all-atac-differential-results.csv.gz' '.adex.preprocess.differential.file = $file' '{params.outdir}/template.json' > '{params.outdir}/template.json.tmp' && mv '{params.outdir}/template.json.tmp' '{params.outdir}/template.json'; "
         "cd {params.outdir}; "
         "adex-preprocess --config template.json; "
         "test -f README.md || {{ echo 'Missing cloned README.md' >&2; exit 1; }}; "
