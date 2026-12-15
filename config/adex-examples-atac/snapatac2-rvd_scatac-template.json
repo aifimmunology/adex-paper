@@ -26,7 +26,7 @@
                 "group2": "dmso",
                 "celltype": "t-cd8-memory"
             },
-            "default_gene": "chrX:154379407-154379907"
+            "default_gene": "chr9:110256400-110256901"
         },
         "preprocess": {
             "outdir": ".adex",
