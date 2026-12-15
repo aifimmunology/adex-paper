@@ -60,7 +60,7 @@ rule combine_rvd_scatac:
     conda:
         "../../envs/snapatac.yml"
     resources:
-        combine_scatac_lock=1
+        combine_rvd_scatac=1
     script:
         "combine_rvd_scatac.py"
 
